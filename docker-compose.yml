@@ -1,0 +1,59 @@
+# Entorno de NoGhost: base de datos, correo de pruebas y bot de Telegram.
+#   cp .env.example .env     (y rellena las contraseñas)
+#   docker compose up -d     (todo)   ·   docker compose up -d db mail   (sin el bot)
+# Las variables ${...} salen del fichero .env de esta carpeta.
+name: noghost
+
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-noghost}
+      MARIADB_USER: ${DB_USER:-noghost}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en el .env}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Falta MARIADB_ROOT_PASSWORD en el .env}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    ports:
+      # Solo accesible desde este equipo (la app de escritorio se conecta aquí)
+      - "127.0.0.1:${DB_PORT:-3306}:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      # Los .sql de db/init se ejecutan en orden alfabético SOLO la primera vez
+      # (con el volumen vacío). Para recrear la BD: docker compose down -v
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  mail:
+    # Servidor SMTP de pruebas: los correos no salen a Internet, se ven en http://localhost:8025
+    image: axllent/mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"   # bandeja web
+      - "127.0.0.1:1025:1025"   # SMTP
+
+  bot:
+    build:
+      context: .
+      dockerfile: bot/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Dentro de la red de Docker los servicios se llaman por su nombre
+      DB_HOST: db
+      DB_PORT: "3306"
+      SMTP_HOST: mail
+      SMTP_PORT: "1025"
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+
+volumes:
+  db_data:

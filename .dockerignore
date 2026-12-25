@@ -1,0 +1,9 @@
+# Lo que NO se envía a Docker al construir imágenes
+.git
+.env
+**/target/
+docs/
+.vscode/
+.idea/
+logs/
+*.log
