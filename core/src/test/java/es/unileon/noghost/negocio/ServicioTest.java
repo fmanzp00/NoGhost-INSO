@@ -18,6 +18,13 @@ class ServicioTest {
     }
 
     @Test
+    void descripcionNulaQuedaVacia() {
+        Servicio corte = new Servicio(1, "Corte", null, 30, BigDecimal.TEN, true);
+
+        assertEquals("", corte.descripcion());
+    }
+
+    @Test
     void admitePrecioCero() {
         Servicio gratis = new Servicio(2, "Consulta", 10, BigDecimal.ZERO, true);
 

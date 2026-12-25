@@ -12,11 +12,13 @@ import java.util.Objects;
  *
  * @param id          identificador en la base de datos
  * @param nombre      nombre visible del servicio
+ * @param descripcion descripción breve (RF-08); vacía si no tiene
  * @param duracionMin duración en minutos (mayor que 0)
  * @param precio      precio en euros (no negativo)
  * @param activo      si se ofrece actualmente
  */
-public record Servicio(long id, String nombre, int duracionMin, BigDecimal precio, boolean activo) {
+public record Servicio(long id, String nombre, String descripcion, int duracionMin,
+        BigDecimal precio, boolean activo) {
 
     public Servicio {
         Objects.requireNonNull(nombre, "El nombre del servicio es obligatorio");
@@ -31,5 +33,11 @@ public record Servicio(long id, String nombre, int duracionMin, BigDecimal preci
             throw new IllegalArgumentException("El precio no puede ser negativo: " + precio);
         }
         nombre = nombre.strip();
+        descripcion = descripcion == null ? "" : descripcion.strip();
+    }
+
+    /** Servicio sin descripción. */
+    public Servicio(long id, String nombre, int duracionMin, BigDecimal precio, boolean activo) {
+        this(id, nombre, "", duracionMin, precio, activo);
     }
 }
