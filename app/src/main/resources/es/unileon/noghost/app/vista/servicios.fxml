@@ -21,6 +21,7 @@
             </padding>
             <Label text="Catálogo de servicios" style="-fx-font-size: 18px; -fx-font-weight: bold;"
                    HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+            <Button fx:id="botonNuevo" text="Nuevo servicio" onAction="#abrirAltaServicio"/>
             <Button fx:id="botonRecargar" text="Recargar" onAction="#cargarServicios"/>
         </HBox>
     </top>
@@ -31,9 +32,11 @@
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
             </columnResizePolicy>
             <columns>
-                <TableColumn fx:id="columnaNombre" text="Servicio" prefWidth="320"/>
-                <TableColumn fx:id="columnaDuracion" text="Duración" prefWidth="120"/>
-                <TableColumn fx:id="columnaPrecio" text="Precio" prefWidth="140"/>
+                <TableColumn fx:id="columnaNombre" text="Servicio" prefWidth="200"/>
+                <TableColumn fx:id="columnaDescripcion" text="Descripción" prefWidth="300"/>
+                <TableColumn fx:id="columnaDuracion" text="Duración" prefWidth="90"/>
+                <TableColumn fx:id="columnaPrecio" text="Precio" prefWidth="100"/>
+                <TableColumn fx:id="columnaEstado" text="Estado" prefWidth="90"/>
             </columns>
         </TableView>
     </center>

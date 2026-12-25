@@ -21,8 +21,8 @@ public class NoGhostApp extends Application {
         FXMLLoader cargador = new FXMLLoader(NoGhostApp.class.getResource("vista/servicios.fxml"));
         Parent raiz = cargador.load();
 
-        ventana.setTitle("NoGhost · Servicios");
-        ventana.setScene(new Scene(raiz, 640, 420));
+        ventana.setTitle("NoGhost · Catálogo de servicios");
+        ventana.setScene(new Scene(raiz, 820, 480));
         ventana.show();
     }
 
