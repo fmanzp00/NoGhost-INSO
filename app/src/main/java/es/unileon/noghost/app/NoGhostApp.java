@@ -18,11 +18,11 @@ public class NoGhostApp extends Application {
     @Override
     public void start(Stage ventana) throws IOException {
         ManejadorErrores.instalar();
-        FXMLLoader cargador = new FXMLLoader(NoGhostApp.class.getResource("vista/servicios.fxml"));
+        FXMLLoader cargador = new FXMLLoader(NoGhostApp.class.getResource("vista/principal.fxml"));
         Parent raiz = cargador.load();
 
-        ventana.setTitle("NoGhost · Catálogo de servicios");
-        ventana.setScene(new Scene(raiz, 820, 480));
+        ventana.setTitle("NoGhost");
+        ventana.setScene(new Scene(raiz, 1280, 720));
         ventana.show();
     }
 
