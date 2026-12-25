@@ -1,6 +1,7 @@
 package es.unileon.noghost.control;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -12,6 +13,7 @@ import es.unileon.noghost.persistencia.AgendaDAO;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class ControladorNegocioTest {
@@ -26,6 +28,7 @@ class ControladorNegocioTest {
 
         private final List<Servicio> servicios = new ArrayList<>(List.of(CORTE, CEJAS));
         private final List<Servicio> guardados = new ArrayList<>();
+        private final List<Servicio> actualizados = new ArrayList<>();
         private PersistenciaException fallo;
 
         @Override
@@ -40,6 +43,17 @@ class ControladorNegocioTest {
         public void guardarServicio(Servicio s) {
             guardados.add(s);
             servicios.add(s);
+        }
+
+        @Override
+        public Optional<Servicio> buscarServicio(long id) {
+            return servicios.stream().filter(s -> s.id() == id).findFirst();
+        }
+
+        @Override
+        public void actualizarServicio(Servicio s) {
+            actualizados.add(s);
+            servicios.replaceAll(actual -> actual.id() == s.id() ? s : actual);
         }
     }
 
@@ -71,6 +85,39 @@ class ControladorNegocioTest {
                 () -> controlador.crearServicio("corte", "", BigDecimal.TEN, 30, true));
 
         assertTrue(dao.guardados.isEmpty());
+    }
+
+    @Test
+    void obtenerServicioInexistenteLanzaRegla() {
+        assertEquals(CEJAS, controlador.obtenerServicio(2));
+        assertThrows(ReglaNegocioException.class, () -> controlador.obtenerServicio(99));
+    }
+
+    @Test
+    void modificarServicioPersisteEnElDAO() {
+        Servicio modificado = controlador.modificarServicio(
+                1, "Corte largo", "", new BigDecimal("18"), 45, true);
+
+        assertEquals(List.of(modificado), dao.actualizados);
+        assertEquals(modificado, controlador.obtenerServicio(1));
+    }
+
+    @Test
+    void desactivarServicioDejaActivoFalseEnElDAO() {
+        controlador.desactivarServicio(CORTE);
+
+        assertFalse(controlador.obtenerServicio(1).activo());
+        assertTrue(controlador.listarServiciosActivos().isEmpty());
+        assertEquals(2, dao.servicios.size());
+    }
+
+    @Test
+    void errorDeReglaNoLlegaAlDAO() {
+        assertThrows(ReglaNegocioException.class,
+                () -> controlador.modificarServicio(1, "Corte", "", BigDecimal.ZERO, 30, true));
+        assertThrows(ReglaNegocioException.class, () -> controlador.desactivarServicio(CEJAS));
+
+        assertTrue(dao.actualizados.isEmpty());
     }
 
     @Test
