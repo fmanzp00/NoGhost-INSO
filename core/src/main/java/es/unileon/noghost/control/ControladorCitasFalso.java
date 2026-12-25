@@ -1,7 +1,5 @@
 package es.unileon.noghost.control;
 
-import es.unileon.noghost.reservas.Cita;
-import es.unileon.noghost.usuarios.Cliente;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -9,11 +7,11 @@ import java.util.List;
 /** Doble en memoria de ControladorCitas para pruebas. */
 public class ControladorCitasFalso implements ControladorCitas {
 
-    private final List<Cita> citas;
-    private final List<Cita> canceladas = new ArrayList<>();
-    private Cita seleccionada;
+    private final List<CitaPendiente> citas;
+    private final List<CitaPendiente> canceladas = new ArrayList<>();
+    private CitaPendiente seleccionada;
 
-    public ControladorCitasFalso(List<Cita> citas) {
+    public ControladorCitasFalso(List<CitaPendiente> citas) {
         if (citas == null) {
             throw new IllegalArgumentException("Falta la lista de citas.");
         }
@@ -21,19 +19,16 @@ public class ControladorCitasFalso implements ControladorCitas {
     }
 
     @Override
-    public List<Cita> verCitasPendientes(Cliente c) {
-        if (c == null) {
-            throw new IllegalArgumentException("Falta el cliente.");
-        }
+    public List<CitaPendiente> verCitasPendientes(long idCliente) {
         return citas.stream()
-                .filter(cita -> cita.getCliente().getId() == c.getId() && !canceladas.contains(cita))
+                .filter(cita -> cita.idCliente() == idCliente && !canceladas.contains(cita))
                 .toList();
     }
 
     @Override
-    public Cita seleccionarCita(long idCita) {
+    public CitaPendiente seleccionarCita(long idCita) {
         seleccionada = citas.stream()
-                .filter(cita -> cita.getId() == idCita && !canceladas.contains(cita))
+                .filter(cita -> cita.id() == idCita && !canceladas.contains(cita))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(
                         "No existe ninguna cita pendiente con id " + idCita + "."));
@@ -49,7 +44,7 @@ public class ControladorCitasFalso implements ControladorCitas {
         seleccionada = null;
     }
 
-    public List<Cita> getCanceladas() {
+    public List<CitaPendiente> getCanceladas() {
         return Collections.unmodifiableList(canceladas);
     }
 }

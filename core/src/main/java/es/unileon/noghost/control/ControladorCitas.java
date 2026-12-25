@@ -1,7 +1,5 @@
 package es.unileon.noghost.control;
 
-import es.unileon.noghost.reservas.Cita;
-import es.unileon.noghost.usuarios.Cliente;
 import java.util.List;
 
 /**
@@ -11,9 +9,9 @@ import java.util.List;
  */
 public interface ControladorCitas {
 
-    List<Cita> verCitasPendientes(Cliente c);
+    List<CitaPendiente> verCitasPendientes(long idCliente);
 
-    Cita seleccionarCita(long idCita);
+    CitaPendiente seleccionarCita(long idCita);
 
     void confirmarCancelacion();
 }
