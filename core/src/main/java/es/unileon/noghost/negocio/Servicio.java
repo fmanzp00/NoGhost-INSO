@@ -40,4 +40,14 @@ public record Servicio(long id, String nombre, String descripcion, int duracionM
     public Servicio(long id, String nombre, int duracionMin, BigDecimal precio, boolean activo) {
         this(id, nombre, "", duracionMin, precio, activo);
     }
+
+    /**
+     * Copia de este servicio dada de baja ({@code activo = false}); el original no cambia.
+     *
+     * <p>El DCD la define como {@code void}; como el servicio es un record inmutable, devuelve
+     * la copia desactivada.
+     */
+    public Servicio desactivar() {
+        return new Servicio(id, nombre, descripcion, duracionMin, precio, false);
+    }
 }
