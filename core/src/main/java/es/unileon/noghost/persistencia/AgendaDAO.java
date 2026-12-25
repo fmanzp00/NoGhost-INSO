@@ -10,6 +10,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * DAO de la agenda: por ahora, el catálogo de servicios (tabla {@code servicio}).
@@ -26,6 +27,14 @@ public class AgendaDAO {
     private static final String SQL_INSERTAR_SERVICIO =
             "INSERT INTO servicio (nombre, descripcion, duracion_min, precio, activo) "
             + "VALUES (?, ?, ?, ?, ?)";
+
+    private static final String SQL_BUSCAR_SERVICIO =
+            "SELECT id, nombre, descripcion, duracion_min, precio, activo "
+            + "FROM servicio WHERE id = ?";
+
+    private static final String SQL_ACTUALIZAR_SERVICIO =
+            "UPDATE servicio SET nombre = ?, descripcion = ?, duracion_min = ?, precio = ?, "
+            + "activo = ? WHERE id = ?";
 
     /** Milisegundos máximos para conectar: si la BD no está levantada, fallar rápido. */
     private static final int TIMEOUT_CONEXION_MS = 3000;
@@ -61,13 +70,7 @@ public class AgendaDAO {
              PreparedStatement sentencia = conexion.prepareStatement(SQL_LISTAR_SERVICIOS);
              ResultSet filas = sentencia.executeQuery()) {
             while (filas.next()) {
-                servicios.add(new Servicio(
-                        filas.getLong("id"),
-                        filas.getString("nombre"),
-                        filas.getString("descripcion"),
-                        filas.getInt("duracion_min"),
-                        filas.getBigDecimal("precio"),
-                        filas.getBoolean("activo")));
+                servicios.add(leerServicio(filas));
             }
         } catch (SQLException e) {
             throw new PersistenciaException("No se pudieron listar los servicios de " + destino(), e);
@@ -78,13 +81,13 @@ public class AgendaDAO {
     /**
      * Guarda un servicio nuevo.
      *
-     * @throws IllegalArgumentException si el servicio ya tiene identificador (todavía no se
-     *         admite la edición)
+     * @throws IllegalArgumentException si el servicio ya tiene identificador (para eso está
+     *         {@link #actualizarServicio})
      * @throws PersistenciaException si no se puede conectar o la inserción falla
      */
     public void guardarServicio(Servicio s) {
         if (s.id() != 0) {
-            throw new IllegalArgumentException("Todavía no se pueden editar servicios: id " + s.id());
+            throw new IllegalArgumentException("El servicio ya está guardado: id " + s.id());
         }
         try (Connection conexion = abrirConexion();
              PreparedStatement sentencia = conexion.prepareStatement(SQL_INSERTAR_SERVICIO)) {
@@ -97,6 +100,60 @@ public class AgendaDAO {
         } catch (SQLException e) {
             throw new PersistenciaException("No se pudo guardar el servicio en " + destino(), e);
         }
+    }
+
+    /**
+     * El servicio con ese identificador, si existe.
+     *
+     * @throws PersistenciaException si no se puede conectar o la consulta falla
+     */
+    public Optional<Servicio> buscarServicio(long id) {
+        try (Connection conexion = abrirConexion();
+             PreparedStatement sentencia = conexion.prepareStatement(SQL_BUSCAR_SERVICIO)) {
+            sentencia.setLong(1, id);
+            try (ResultSet filas = sentencia.executeQuery()) {
+                return filas.next() ? Optional.of(leerServicio(filas)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new PersistenciaException("No se pudo leer el servicio de " + destino(), e);
+        }
+    }
+
+    /**
+     * Guarda los cambios de un servicio ya existente, incluida su baja lógica. No hay borrado
+     * físico de servicios (RF-08).
+     *
+     * @throws IllegalArgumentException si el servicio no tiene identificador
+     * @throws PersistenciaException si no existe, no se puede conectar o la actualización falla
+     */
+    public void actualizarServicio(Servicio s) {
+        if (s.id() == 0) {
+            throw new IllegalArgumentException("El servicio todavía no está guardado");
+        }
+        try (Connection conexion = abrirConexion();
+             PreparedStatement sentencia = conexion.prepareStatement(SQL_ACTUALIZAR_SERVICIO)) {
+            sentencia.setString(1, s.nombre());
+            sentencia.setString(2, s.descripcion());
+            sentencia.setInt(3, s.duracionMin());
+            sentencia.setBigDecimal(4, s.precio());
+            sentencia.setBoolean(5, s.activo());
+            sentencia.setLong(6, s.id());
+            if (sentencia.executeUpdate() == 0) {
+                throw new PersistenciaException("No existe el servicio con id " + s.id());
+            }
+        } catch (SQLException e) {
+            throw new PersistenciaException("No se pudo actualizar el servicio en " + destino(), e);
+        }
+    }
+
+    private static Servicio leerServicio(ResultSet fila) throws SQLException {
+        return new Servicio(
+                fila.getLong("id"),
+                fila.getString("nombre"),
+                fila.getString("descripcion"),
+                fila.getInt("duracion_min"),
+                fila.getBigDecimal("precio"),
+                fila.getBoolean("activo"));
     }
 
     /** Dónde intenta conectar, para mensajes de error (sin contraseña). */

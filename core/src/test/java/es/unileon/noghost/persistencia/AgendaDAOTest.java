@@ -1,6 +1,7 @@
 package es.unileon.noghost.persistencia;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import es.unileon.noghost.config.Configuracion;
 import es.unileon.noghost.negocio.Servicio;
@@ -17,6 +18,8 @@ import org.junit.jupiter.api.Test;
 /** Prueba de integración contra la MariaDB local; se salta si no está disponible. */
 class AgendaDAOTest {
 
+    private static final String EDITADO = " (editado)";
+
     private final String nombre = "Prueba DAO " + System.nanoTime();
 
     @BeforeAll
@@ -32,8 +35,9 @@ class AgendaDAOTest {
     void borrarServicioDePrueba() throws SQLException {
         try (Connection conexion = abrirConexion();
              PreparedStatement sentencia =
-                     conexion.prepareStatement("DELETE FROM servicio WHERE nombre = ?")) {
+                     conexion.prepareStatement("DELETE FROM servicio WHERE nombre IN (?, ?)")) {
             sentencia.setString(1, nombre);
+            sentencia.setString(2, nombre + EDITADO);
             sentencia.executeUpdate();
         }
     }
@@ -52,6 +56,37 @@ class AgendaDAOTest {
                 .orElseThrow();
         assertEquals(new Servicio(leido.id(), nombre, "Descripción de prueba", 45,
                 new BigDecimal("12.50"), false), leido);
+    }
+
+    @Test
+    void actualizarServicioYLeerloPorId() {
+        AgendaDAO dao = new AgendaDAO();
+        long id = guardarDePrueba(dao);
+        Servicio cambiado = new Servicio(
+                id, nombre + EDITADO, "Otra descripción", 60, new BigDecimal("20.00"), true);
+
+        dao.actualizarServicio(cambiado);
+
+        assertEquals(cambiado, dao.buscarServicio(id).orElseThrow());
+    }
+
+    @Test
+    void desactivarPersisteActivoFalse() {
+        AgendaDAO dao = new AgendaDAO();
+        long id = guardarDePrueba(dao);
+
+        dao.actualizarServicio(dao.buscarServicio(id).orElseThrow().desactivar());
+
+        assertFalse(dao.buscarServicio(id).orElseThrow().activo());
+    }
+
+    private long guardarDePrueba(AgendaDAO dao) {
+        dao.guardarServicio(new Servicio(0, nombre, 45, new BigDecimal("12.50"), true));
+        return dao.listarServicios().stream()
+                .filter(s -> s.nombre().equals(nombre))
+                .findFirst()
+                .orElseThrow()
+                .id();
     }
 
     private static Connection abrirConexion() throws SQLException {
