@@ -12,7 +12,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="es.unileon.noghost.app.controlador.AltaServicioControlador"
+      fx:controller="es.unileon.noghost.app.controlador.FormularioServicioControlador"
       spacing="12" prefWidth="460">
     <padding>
         <Insets top="16" right="16" bottom="16" left="16"/>
@@ -24,24 +24,37 @@
             <ColumnConstraints hgrow="ALWAYS"/>
         </columnConstraints>
 
-        <Label text="Nombre" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-        <TextField fx:id="campoNombre" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+        <Label text="Nombre" GridPane.rowIndex="0" GridPane.columnIndex="0"
+               GridPane.valignment="TOP"/>
+        <VBox spacing="2" GridPane.rowIndex="0" GridPane.columnIndex="1">
+            <TextField fx:id="campoNombre"/>
+            <Label fx:id="errorNombre" wrapText="true" visible="false" managed="false"
+                   style="-fx-text-fill: #b3261e;"/>
+        </VBox>
 
         <Label text="Descripción breve" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
         <TextArea fx:id="campoDescripcion" prefRowCount="3" wrapText="true"
                   GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
-        <Label text="Precio en €" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
-        <TextField fx:id="campoPrecio" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+        <Label text="Precio en €" GridPane.rowIndex="2" GridPane.columnIndex="0"
+               GridPane.valignment="TOP"/>
+        <VBox spacing="2" GridPane.rowIndex="2" GridPane.columnIndex="1">
+            <TextField fx:id="campoPrecio"/>
+            <Label fx:id="errorPrecio" wrapText="true" visible="false" managed="false"
+                   style="-fx-text-fill: #b3261e;"/>
+        </VBox>
 
-        <Label text="Duración en minutos" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
-        <TextField fx:id="campoDuracion" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+        <Label text="Duración en minutos" GridPane.rowIndex="3" GridPane.columnIndex="0"
+               GridPane.valignment="TOP"/>
+        <VBox spacing="2" GridPane.rowIndex="3" GridPane.columnIndex="1">
+            <TextField fx:id="campoDuracion"/>
+            <Label fx:id="errorDuracion" wrapText="true" visible="false" managed="false"
+                   style="-fx-text-fill: #b3261e;"/>
+        </VBox>
 
         <CheckBox fx:id="casillaActivo" text="Activo" selected="true"
                   GridPane.rowIndex="4" GridPane.columnIndex="1"/>
     </GridPane>
-
-    <Label fx:id="etiquetaError" wrapText="true" minHeight="36" style="-fx-text-fill: #b3261e;"/>
 
     <ButtonBar>
         <buttons>

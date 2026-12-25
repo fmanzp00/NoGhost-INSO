@@ -21,8 +21,16 @@
             </padding>
             <Label text="Catálogo de servicios" style="-fx-font-size: 18px; -fx-font-weight: bold;"
                    HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-            <Button fx:id="botonNuevo" text="Nuevo servicio" onAction="#abrirAltaServicio"/>
-            <Button fx:id="botonRecargar" text="Recargar" onAction="#cargarServicios"/>
+            <Button fx:id="botonNuevo" text="Nuevo servicio" onAction="#abrirAltaServicio"
+                    minWidth="-Infinity"/>
+            <Button fx:id="botonDetalle" text="Ver detalle" onAction="#verDetalle"
+                    minWidth="-Infinity"/>
+            <Button fx:id="botonEditar" text="Editar" onAction="#editarServicio"
+                    minWidth="-Infinity"/>
+            <Button fx:id="botonBaja" text="Dar de baja" onAction="#darDeBaja"
+                    minWidth="-Infinity"/>
+            <Button fx:id="botonRecargar" text="Recargar" onAction="#cargarServicios"
+                    minWidth="-Infinity"/>
         </HBox>
     </top>
 
