@@ -1,7 +1,8 @@
 package es.unileon.noghost.app.controlador;
 
+import es.unileon.noghost.app.vista.ManejadorErrores;
+import es.unileon.noghost.control.ControladorNegocio;
 import es.unileon.noghost.negocio.Servicio;
-import es.unileon.noghost.persistencia.ServicioDAO;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.util.List;
@@ -18,7 +19,8 @@ import javafx.scene.control.TableView;
  * Controlador de la vista {@code servicios.fxml}: lista los servicios activos.
  *
  * <p>La consulta se hace en un hilo aparte para no congelar la ventana. Si la base de datos
- * no responde, se muestra un aviso en la propia ventana en lugar de cerrarse.
+ * no responde, la ventana no se cierra: indica que no se han podido cargar los servicios y avisa
+ * con el diálogo común, que ofrece reintentar. El detalle técnico solo va al log.
  */
 public class ServiciosControlador {
 
@@ -39,7 +41,7 @@ public class ServiciosControlador {
     @FXML
     private Button botonRecargar;
 
-    private final ServicioDAO servicioDAO = new ServicioDAO();
+    private final ControladorNegocio controladorNegocio = new ControladorNegocio();
 
     @FXML
     private void initialize() {
@@ -56,12 +58,12 @@ public class ServiciosControlador {
     private void cargarServicios() {
         botonRecargar.setDisable(true);
         etiquetaEstado.setStyle("");
-        etiquetaEstado.setText("Cargando servicios desde " + servicioDAO.destino() + "…");
+        etiquetaEstado.setText("Cargando servicios…");
 
         Task<List<Servicio>> consulta = new Task<>() {
             @Override
-            protected List<Servicio> call() throws Exception {
-                return servicioDAO.listarActivos();
+            protected List<Servicio> call() {
+                return controladorNegocio.listarServiciosActivos();
             }
         };
         consulta.setOnSucceeded(e -> {
@@ -73,11 +75,9 @@ public class ServiciosControlador {
         consulta.setOnFailed(e -> {
             tablaServicios.getItems().clear();
             etiquetaEstado.setStyle(ESTILO_ERROR);
-            etiquetaEstado.setText("No se puede conectar con la base de datos ("
-                    + servicioDAO.destino() + "). Levántala con «docker compose up -d db», "
-                    + "revisa el .env y pulsa Recargar.\nDetalle: "
-                    + consulta.getException().getMessage());
+            etiquetaEstado.setText("No se han podido cargar los servicios.");
             botonRecargar.setDisable(false);
+            ManejadorErrores.mostrar(consulta.getException(), this::cargarServicios);
         });
 
         Thread hilo = new Thread(consulta, "carga-servicios");
