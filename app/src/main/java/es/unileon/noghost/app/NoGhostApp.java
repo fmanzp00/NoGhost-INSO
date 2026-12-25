@@ -1,5 +1,6 @@
 package es.unileon.noghost.app;
 
+import es.unileon.noghost.app.vista.ManejadorErrores;
 import java.io.IOException;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
@@ -16,6 +17,7 @@ public class NoGhostApp extends Application {
 
     @Override
     public void start(Stage ventana) throws IOException {
+        ManejadorErrores.instalar();
         FXMLLoader cargador = new FXMLLoader(NoGhostApp.class.getResource("vista/servicios.fxml"));
         Parent raiz = cargador.load();
 
