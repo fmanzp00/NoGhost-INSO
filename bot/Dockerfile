@@ -24,7 +24,8 @@ RUN --mount=type=cache,target=/root/.m2 \
 FROM eclipse-temurin:21-jre
 WORKDIR /opt/noghost
 
-RUN useradd --system --no-create-home --shell /usr/sbin/nologin noghost
+RUN useradd --system --no-create-home --shell /usr/sbin/nologin noghost \
+    && mkdir -p /opt/noghost/logs && chown noghost /opt/noghost/logs
 COPY --from=compilacion /src/bot/target/noghost-bot.jar bot.jar
 USER noghost
 

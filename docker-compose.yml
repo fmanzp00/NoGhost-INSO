@@ -9,6 +9,7 @@ services:
     image: mariadb:11.4
     restart: unless-stopped
     environment:
+      TZ: Europe/Madrid
       MARIADB_DATABASE: ${DB_NAME:-noghost}
       MARIADB_USER: ${DB_USER:-noghost}
       MARIADB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en el .env}
@@ -31,8 +32,10 @@ services:
 
   mail:
     # Servidor SMTP de pruebas: los correos no salen a Internet, se ven en http://localhost:8025
-    image: axllent/mailpit
+    image: axllent/mailpit:v1.35.1
     restart: unless-stopped
+    environment:
+      TZ: Europe/Madrid
     ports:
       - "127.0.0.1:8025:8025"   # bandeja web
       - "127.0.0.1:1025:1025"   # SMTP
@@ -44,6 +47,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
+      TZ: Europe/Madrid
       # Dentro de la red de Docker los servicios se llaman por su nombre
       DB_HOST: db
       DB_PORT: "3306"
