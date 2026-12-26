@@ -6,17 +6,26 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import es.unileon.noghost.comunes.Canal;
 import es.unileon.noghost.comunes.CifradoClaves;
 import es.unileon.noghost.comunes.EstadoCuenta;
 import es.unileon.noghost.comunes.ReglaNegocioException;
+import es.unileon.noghost.persistencia.ConsentimientoDAO;
 import es.unileon.noghost.persistencia.UsuarioDAO;
 import es.unileon.noghost.usuarios.Administrador;
+import es.unileon.noghost.usuarios.Cliente;
+import es.unileon.noghost.usuarios.ConsentimientoRGPD;
 import es.unileon.noghost.usuarios.Empleado;
 import es.unileon.noghost.usuarios.Rol;
 import es.unileon.noghost.usuarios.SesionUsuario;
 import es.unileon.noghost.usuarios.Usuario;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,7 +37,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** Inicio y cierre de sesión con un UsuarioDAO falso: no necesita la base de datos. */
+/** Inicio de sesión, privacidad y cierre con DAO falsos: no necesita la base de datos. */
 class ControladorAccesoTest {
 
     private static final String CLAVE = "Secreta123!";
@@ -36,9 +45,14 @@ class ControladorAccesoTest {
     private static final String HASH = CifradoClaves.cifrar(CLAVE);
     private static final LocalDate HOY = LocalDate.of(2026, 12, 27);
 
+    private static final Clock RELOJ =
+            Clock.fixed(Instant.parse("2026-12-27T09:30:00Z"), ZoneId.of("Europe/Madrid"));
+
     private final SesionUsuario sesion = SesionUsuario.getInstancia();
     private final UsuarioDAOFalso dao = new UsuarioDAOFalso();
-    private final ControladorAcceso controlador = new ControladorAcceso(dao, sesion);
+    private final ConsentimientoDAOFalso consentimientos = new ConsentimientoDAOFalso();
+    private final ControladorAcceso controlador =
+            new ControladorAcceso(dao, consentimientos, sesion, RELOJ, false);
 
     @BeforeEach
     @AfterEach
@@ -124,6 +138,68 @@ class ControladorAccesoTest {
     }
 
     @Test
+    void unClienteQueNoHaAceptadoLaPrivacidadDebeAceptarlaAlEntrar() {
+        controlador.iniciarSesion("cliente@noghost.local", CLAVE);
+
+        assertTrue(controlador.debeAceptarCondiciones());
+    }
+
+    @Test
+    void aUnClienteQueYaLaAceptoNoSeLePideOtraVez() {
+        consentimientos.aceptados.put(4L,
+                new ConsentimientoRGPD(LocalDateTime.now(RELOJ), Canal.TELEGRAM, false));
+        controlador.iniciarSesion("cliente@noghost.local", CLAVE);
+
+        assertFalse(controlador.debeAceptarCondiciones());
+    }
+
+    @Test
+    void aEmpleadosYAdministradoresNoSeLesPide() {
+        controlador.iniciarSesion("empleado@noghost.local", CLAVE);
+        assertFalse(controlador.debeAceptarCondiciones());
+
+        controlador.iniciarSesion("admin@noghost.local", CLAVE);
+        assertFalse(controlador.debeAceptarCondiciones());
+    }
+
+    @Test
+    void aceptarGuardaElConsentimientoConFechaHoraYCanal() {
+        controlador.iniciarSesion("cliente@noghost.local", CLAVE);
+
+        controlador.aceptarCondiciones(true);
+
+        ConsentimientoRGPD guardado = consentimientos.aceptados.get(4L);
+        assertEquals(LocalDateTime.of(2026, 12, 27, 10, 30), guardado.fechaHora());
+        assertEquals(Canal.ESCRITORIO, guardado.canal());
+        assertFalse(guardado.condicionesCargo());
+        assertFalse(controlador.debeAceptarCondiciones());
+    }
+
+    @Test
+    void sinMarcarLaCasillaNoSeGuardaNada() {
+        controlador.iniciarSesion("cliente@noghost.local", CLAVE);
+
+        ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
+                () -> controlador.aceptarCondiciones(false));
+
+        assertEquals(ControladorAcceso.SIN_ACEPTAR, error.getMessage());
+        assertTrue(consentimientos.aceptados.isEmpty());
+        assertTrue(controlador.debeAceptarCondiciones());
+    }
+
+    @Test
+    void conElPagoActivoElConsentimientoIncluyeElCargo() {
+        ControladorAcceso conPago =
+                new ControladorAcceso(dao, consentimientos, sesion, RELOJ, true);
+        conPago.iniciarSesion("cliente@noghost.local", CLAVE);
+
+        conPago.aceptarCondiciones(true);
+
+        assertTrue(conPago.incluyeCondicionesDeCargo());
+        assertTrue(consentimientos.aceptados.get(4L).condicionesCargo());
+    }
+
+    @Test
     void laContrasenaNuncaApareceEnElLog() {
         Logger log = Logger.getLogger(ControladorAcceso.class.getName());
         List<String> mensajes = new ArrayList<>();
@@ -163,7 +239,9 @@ class ControladorAccesoTest {
                 new Empleado(2L, "Eva", "Empleada", "600000002", "empleado@noghost.local", true,
                         HASH, EstadoCuenta.ACTIVA, HOY),
                 new Empleado(3L, "Bea", "De Baja", "600000009", "baja@noghost.local", true,
-                        HASH, EstadoCuenta.BAJA, HOY));
+                        HASH, EstadoCuenta.BAJA, HOY),
+                new Cliente(4L, "Carlos", "Cliente", "600000003", "cliente@noghost.local", true,
+                        HASH, EstadoCuenta.ACTIVA, HOY, Canal.ESCRITORIO, false));
 
         private final Map<Rol, Set<String>> permisos = Map.of(
                 Rol.ADMINISTRADOR, Set.of("AGENDA_VER", "USUARIO_GESTIONAR"),
@@ -183,6 +261,22 @@ class ControladorAccesoTest {
         @Override
         public Set<String> cargarPermisos(Rol rol) {
             return permisos.get(rol);
+        }
+    }
+
+    /** Consentimientos en memoria, por id de usuario. */
+    private static final class ConsentimientoDAOFalso extends ConsentimientoDAO {
+
+        private final Map<Long, ConsentimientoRGPD> aceptados = new HashMap<>();
+
+        @Override
+        public boolean haAceptado(long idUsuario) {
+            return aceptados.containsKey(idUsuario);
+        }
+
+        @Override
+        public void guardar(long idUsuario, ConsentimientoRGPD consentimiento) {
+            aceptados.put(idUsuario, consentimiento);
         }
     }
 }

@@ -1,17 +1,25 @@
 package es.unileon.noghost.control;
 
+import es.unileon.noghost.comunes.Canal;
 import es.unileon.noghost.comunes.CifradoClaves;
+import es.unileon.noghost.comunes.ConfiguracionSistema;
 import es.unileon.noghost.comunes.ReglaNegocioException;
+import es.unileon.noghost.persistencia.ConsentimientoDAO;
 import es.unileon.noghost.persistencia.UsuarioDAO;
+import es.unileon.noghost.usuarios.Cliente;
+import es.unileon.noghost.usuarios.ConsentimientoRGPD;
 import es.unileon.noghost.usuarios.SesionUsuario;
 import es.unileon.noghost.usuarios.Usuario;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.logging.Logger;
 
 /**
- * Iniciar sesión (RF-01, CU-01) y cerrarla (RF-44, CU-44) en la aplicación de escritorio.
+ * Iniciar sesión (RF-01, CU-01), aceptar la privacidad en el primer acceso (RF-41, CU-41) y
+ * cerrar la sesión (RF-44, CU-44) en la aplicación de escritorio.
  *
  * <p>Si algo falla, lanza {@link ReglaNegocioException} con un mensaje pensado para mostrarlo tal
  * cual al usuario. Si la base de datos no responde, sale la {@code PersistenciaException} del DAO.
@@ -27,6 +35,8 @@ public class ControladorAcceso {
             "Tu cuenta no está activa. Ponte en contacto con el establecimiento.";
     static final String FALTA_IDENTIFICADOR = "Escribe tu correo o tu teléfono.";
     static final String FALTA_CLAVE = "Escribe tu contraseña.";
+    static final String SIN_ACEPTAR =
+            "Para usar NoGhost tienes que aceptar las condiciones de privacidad.";
 
     /**
      * Hash de una contraseña cualquiera. Si el usuario no existe se compara igualmente con él,
@@ -35,16 +45,25 @@ public class ControladorAcceso {
     private static final String HASH_FICTICIO = CifradoClaves.cifrar("usuario-inexistente");
 
     private final UsuarioDAO usuarioDAO;
+    private final ConsentimientoDAO consentimientoDAO;
     private final SesionUsuario sesion;
+    private final Clock reloj;
+    private final boolean pagoActivo;
 
     public ControladorAcceso() {
-        this(new UsuarioDAO(), SesionUsuario.getInstancia());
+        this(new UsuarioDAO(), new ConsentimientoDAO(), SesionUsuario.getInstancia(),
+                Clock.systemDefaultZone(),
+                !"off".equals(ConfiguracionSistema.getInstancia().get("PAYMENT_MODE", "off")));
     }
 
-    /** Para los tests: un DAO falso y la sesión que se quiera comprobar. */
-    ControladorAcceso(UsuarioDAO usuarioDAO, SesionUsuario sesion) {
+    /** Para los tests: DAO falsos, la sesión que se quiera comprobar y un reloj fijo. */
+    ControladorAcceso(UsuarioDAO usuarioDAO, ConsentimientoDAO consentimientoDAO,
+            SesionUsuario sesion, Clock reloj, boolean pagoActivo) {
         this.usuarioDAO = Objects.requireNonNull(usuarioDAO, "usuarioDAO");
+        this.consentimientoDAO = Objects.requireNonNull(consentimientoDAO, "consentimientoDAO");
         this.sesion = Objects.requireNonNull(sesion, "sesion");
+        this.reloj = Objects.requireNonNull(reloj, "reloj");
+        this.pagoActivo = pagoActivo;
     }
 
     /**
@@ -92,6 +111,37 @@ public class ControladorAcceso {
         LOG.info(() -> "Sesión iniciada: usuario " + usuario.getId() + " (" + usuario.getRol()
                 + ", " + permisos.size() + " permisos)");
         return usuario;
+    }
+
+    /**
+     * {@code true} si el usuario de la sesión es un cliente que todavía no ha aceptado las
+     * condiciones de privacidad (RF-41). A empleados y administradores no se les piden.
+     */
+    public boolean debeAceptarCondiciones() {
+        Usuario usuario = sesion.getUsuario();
+        return usuario instanceof Cliente && !consentimientoDAO.haAceptado(usuario.getId());
+    }
+
+    /** {@code true} si las condiciones incluyen el cargo en la tarjeta (módulo de pago activo). */
+    public boolean incluyeCondicionesDeCargo() {
+        return pagoActivo;
+    }
+
+    /**
+     * Guarda que el cliente de la sesión acepta las condiciones, con la fecha y hora exactas.
+     *
+     * @param aceptadas si ha marcado la casilla de aceptación
+     * @throws ReglaNegocioException si no la ha marcado: la aceptación tiene que ser explícita
+     */
+    public void aceptarCondiciones(boolean aceptadas) {
+        Usuario usuario = sesion.getUsuario();
+        if (!aceptadas) {
+            throw new ReglaNegocioException(SIN_ACEPTAR);
+        }
+        ConsentimientoRGPD consentimiento =
+                new ConsentimientoRGPD(LocalDateTime.now(reloj), Canal.ESCRITORIO, pagoActivo);
+        consentimientoDAO.guardar(usuario.getId(), consentimiento);
+        LOG.info(() -> "Condiciones de privacidad aceptadas: usuario " + usuario.getId());
     }
 
     /** Cierra la sesión actual. Si no había ninguna, no hace nada. */
