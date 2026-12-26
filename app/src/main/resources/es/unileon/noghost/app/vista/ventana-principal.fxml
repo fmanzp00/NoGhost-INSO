@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+
+<!-- Ventana tras iniciar sesión: barra de sesión arriba y el contenido en el centro. -->
+<BorderPane fx:id="raiz" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="es.unileon.noghost.app.vista.VistaPrincipal">
+    <top>
+        <HBox spacing="12" alignment="CENTER_LEFT"
+              style="-fx-background-color: #f1f3f4; -fx-border-color: #dadce0;
+                     -fx-border-width: 0 0 1 0;">
+            <padding>
+                <Insets top="8" right="12" bottom="8" left="12"/>
+            </padding>
+            <Label text="NoGhost" style="-fx-font-weight: bold;"/>
+            <Label fx:id="etiquetaUsuario" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+            <Button text="Cerrar sesión" onAction="#cerrarSesion"/>
+        </HBox>
+    </top>
+</BorderPane>
