@@ -31,6 +31,7 @@
         <mariadb.version>3.5.1</mariadb.version>
         <bcrypt.version>0.10.2</bcrypt.version>
         <javafx.version>21.0.6</javafx.version>
+        <archunit.version>1.4.1</archunit.version>
 
         <!-- Versiones de plugins (fijadas) -->
         <maven-clean-plugin.version>3.4.0</maven-clean-plugin.version>
@@ -87,6 +88,11 @@
                 <version>${junit.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit-junit5</artifactId>
+                <version>${archunit.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
