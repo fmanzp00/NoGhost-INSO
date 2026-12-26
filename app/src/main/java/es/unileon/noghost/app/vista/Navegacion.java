@@ -27,12 +27,30 @@ public class Navegacion {
 
     /** Pantalla de inicio de sesión (CU-01). */
     public void mostrarLogin() {
+        mostrarLogin(null);
+    }
+
+    /** Pantalla de inicio de sesión con un aviso arriba (por ejemplo, tras no aceptar RF-41). */
+    public void mostrarLogin(String aviso) {
         FXMLLoader cargador = cargador("login.fxml");
         Parent raiz = cargar(cargador);
-        cargador.<VistaLogin>getController().setNavegacion(this);
+        VistaLogin vista = cargador.getController();
+        vista.setNavegacion(this);
+        vista.mostrarAviso(aviso);
 
         ventana.setTitle("NoGhost · Iniciar sesión");
         ventana.setScene(new Scene(raiz, 420, 400));
+        ventana.centerOnScreen();
+    }
+
+    /** Condiciones de privacidad que el cliente acepta en su primer acceso (CU-41). */
+    public void mostrarPrivacidad() {
+        FXMLLoader cargador = cargador("privacidad.fxml");
+        Parent raiz = cargar(cargador);
+        cargador.<VistaPrivacidad>getController().setNavegacion(this);
+
+        ventana.setTitle("NoGhost · Condiciones de privacidad");
+        ventana.setScene(new Scene(raiz, 640, 520));
         ventana.centerOnScreen();
     }
 
