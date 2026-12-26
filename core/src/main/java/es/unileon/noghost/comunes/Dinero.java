@@ -52,6 +52,13 @@ public record Dinero(BigDecimal cantidad, String moneda) implements Comparable<D
         return new Dinero(cantidad.subtract(otro.cantidad), moneda);
     }
 
+    public Dinero por(Porcentaje porcentaje) {
+        if (porcentaje == null) {
+            throw new IllegalArgumentException("El porcentaje no puede ser nulo.");
+        }
+        return porcentaje.de(this);
+    }
+
     public boolean esCero() {
         return cantidad.signum() == 0;
     }
