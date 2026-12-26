@@ -1,5 +1,6 @@
 package es.unileon.noghost.app;
 
+import es.unileon.noghost.comunes.ConfiguracionLog;
 import java.io.IOException;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
@@ -13,6 +14,12 @@ import javafx.stage.Stage;
  * <p>Se lanza con {@code mvn -pl app javafx:run}. Desde el IDE, usar {@link Lanzador}.
  */
 public class NoGhostApp extends Application {
+
+    /** Lo llama JavaFX antes de {@link #start(Stage)}: prepara el log en consola y fichero. */
+    @Override
+    public void init() {
+        ConfiguracionLog.iniciar("app");
+    }
 
     @Override
     public void start(Stage ventana) throws IOException {
