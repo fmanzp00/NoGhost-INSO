@@ -1,11 +1,8 @@
 package es.unileon.noghost.app;
 
+import es.unileon.noghost.app.vista.Navegacion;
 import es.unileon.noghost.comunes.ConfiguracionLog;
-import java.io.IOException;
 import javafx.application.Application;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 /**
@@ -21,13 +18,10 @@ public class NoGhostApp extends Application {
         ConfiguracionLog.iniciar("app");
     }
 
+    /** Lo primero que se ve es la pantalla de inicio de sesión (RF-01). */
     @Override
-    public void start(Stage ventana) throws IOException {
-        FXMLLoader cargador = new FXMLLoader(NoGhostApp.class.getResource("vista/servicios.fxml"));
-        Parent raiz = cargador.load();
-
-        ventana.setTitle("NoGhost · Servicios");
-        ventana.setScene(new Scene(raiz, 640, 420));
+    public void start(Stage ventana) {
+        new Navegacion(ventana).mostrarLogin();
         ventana.show();
     }
 
