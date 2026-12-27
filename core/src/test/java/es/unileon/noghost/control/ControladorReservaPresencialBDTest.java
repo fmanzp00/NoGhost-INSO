@@ -15,6 +15,7 @@ import es.unileon.noghost.persistencia.CitaDAO;
 import es.unileon.noghost.persistencia.ConsentimientoDAO;
 import es.unileon.noghost.persistencia.UsuarioDAO;
 import es.unileon.noghost.reservas.Cita;
+import es.unileon.noghost.reservas.ClienteBloqueadoException;
 import es.unileon.noghost.usuarios.SesionUsuario;
 import es.unileon.noghost.usuarios.Usuario;
 import java.sql.PreparedStatement;
