@@ -3,7 +3,6 @@ package es.unileon.noghost.app.vista;
 import es.unileon.noghost.comunes.PersistenciaException;
 import es.unileon.noghost.comunes.ReglaNegocioException;
 import es.unileon.noghost.control.ControladorAcceso;
-import es.unileon.noghost.usuarios.Usuario;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javafx.application.Platform;
@@ -45,6 +44,11 @@ public class VistaLogin {
         this.navegacion = navegacion;
     }
 
+    /** Muestra un aviso al abrir la pantalla, o nada si es {@code null}. */
+    void mostrarAviso(String aviso) {
+        mostrarError(aviso);
+    }
+
     @FXML
     private void initialize() {
         mostrarError(null);
@@ -58,15 +62,21 @@ public class VistaLogin {
         ocupado(true);
         mostrarError(null);
 
-        Task<Usuario> comprobacion = new Task<>() {
+        // Devuelve si el cliente tiene que aceptar antes la privacidad (RF-41).
+        Task<Boolean> comprobacion = new Task<>() {
             @Override
-            protected Usuario call() {
-                return controlador.iniciarSesion(identificador, clave);
+            protected Boolean call() {
+                controlador.iniciarSesion(identificador, clave);
+                return controlador.debeAceptarCondiciones();
             }
         };
         comprobacion.setOnSucceeded(e -> {
             campoClave.clear();
-            navegacion.mostrarPrincipal();
+            if (comprobacion.getValue()) {
+                navegacion.mostrarPrivacidad();
+            } else {
+                navegacion.mostrarPrincipal();
+            }
         });
         comprobacion.setOnFailed(e -> {
             ocupado(false);
