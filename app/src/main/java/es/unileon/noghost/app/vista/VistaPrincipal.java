@@ -5,6 +5,7 @@ import es.unileon.noghost.usuarios.SesionUsuario;
 import es.unileon.noghost.usuarios.Usuario;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 
@@ -18,6 +19,10 @@ public class VistaPrincipal {
     private BorderPane raiz;
     @FXML
     private Label etiquetaUsuario;
+    @FXML
+    private Button botonReservaPresencial;
+
+    static final String PERMISO_RESERVA_LOCAL = "RESERVA_PRESENCIAL";
 
     private final ControladorAcceso controlador = new ControladorAcceso();
     private Navegacion navegacion;
@@ -26,7 +31,17 @@ public class VistaPrincipal {
         this.navegacion = navegacion;
         Usuario usuario = SesionUsuario.getInstancia().getUsuario();
         etiquetaUsuario.setText(usuario.getNombreCompleto() + " · " + nombreRol(usuario));
+        // RF-42: solo el personal con el permiso ve el botón (RBAC).
+        boolean reservaLocal = SesionUsuario.getInstancia().tienePermiso(PERMISO_RESERVA_LOCAL);
+        botonReservaPresencial.setVisible(reservaLocal);
+        botonReservaPresencial.setManaged(reservaLocal);
         raiz.setCenter(contenido);
+    }
+
+    /** RF-42, CU-42: reserva para un cliente que está en el local o ha llamado. */
+    @FXML
+    private void nuevaReservaPresencial() {
+        navegacion.abrirReservaPresencial();
     }
 
     @FXML
