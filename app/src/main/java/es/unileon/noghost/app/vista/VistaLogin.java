@@ -9,6 +9,7 @@ import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
@@ -36,6 +37,8 @@ public class VistaLogin {
     private Label etiquetaError;
     @FXML
     private Button botonEntrar;
+    @FXML
+    private Hyperlink enlaceRegistro;
 
     private final ControladorAcceso controlador = new ControladorAcceso();
     private Navegacion navegacion;
@@ -94,6 +97,12 @@ public class VistaLogin {
         hilo.start();
     }
 
+    /** Alta de un cliente nuevo (RF-06, CU-06). */
+    @FXML
+    private void registrarse() {
+        navegacion.mostrarRegistro();
+    }
+
     /** Texto para el usuario según el tipo de error. */
     private static String mensajePara(Throwable error) {
         if (error instanceof ReglaNegocioException) {
@@ -112,6 +121,7 @@ public class VistaLogin {
         botonEntrar.setText(ocupado ? "Comprobando…" : "Entrar");
         campoIdentificador.setDisable(ocupado);
         campoClave.setDisable(ocupado);
+        enlaceRegistro.setDisable(ocupado);
     }
 
     private void mostrarError(String mensaje) {

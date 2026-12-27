@@ -57,6 +57,17 @@ public abstract class Usuario {
         this.correoVerificado = true;
     }
 
+    /** Cambia el correo; el nuevo queda sin verificar. */
+    protected void cambiarCorreo(String nuevo) {
+        this.correo = requerido(nuevo, "correo");
+        this.correoVerificado = false;
+    }
+
+    /** Guarda un hash ya calculado (por ejemplo, en el registro, que cifra antes de aceptar). */
+    protected void asignarHashClave(String hash) {
+        this.hashClave = requerido(hash, "hash de la contraseña");
+    }
+
     /** Solo una cuenta activa puede iniciar sesión. */
     public boolean estaActiva() {
         return estado == EstadoCuenta.ACTIVA;

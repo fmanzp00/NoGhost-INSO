@@ -1,5 +1,7 @@
 package es.unileon.noghost.app.vista;
 
+import es.unileon.noghost.control.ControladorRegistro;
+import es.unileon.noghost.control.SolicitudRegistro;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URL;
@@ -39,13 +41,39 @@ public class Navegacion {
         vista.mostrarAviso(aviso);
 
         ventana.setTitle("NoGhost · Iniciar sesión");
-        ventana.setScene(new Scene(raiz, 420, 400));
+        ventana.setScene(new Scene(raiz, 420, 440));
+        ventana.centerOnScreen();
+    }
+
+    /** Formulario de alta de un cliente nuevo (CU-06). */
+    public void mostrarRegistro() {
+        ControladorRegistro controlador = new ControladorRegistro();
+        FXMLLoader cargador = cargador("registro.fxml");
+        cargador.setControllerFactory(tipo -> new VistaRegistro(controlador));
+        Parent raiz = cargar(cargador);
+        cargador.<VistaRegistro>getController().setNavegacion(this);
+
+        ventana.setTitle("NoGhost · Crear cuenta");
+        ventana.setScene(new Scene(raiz, 560, 480));
         ventana.centerOnScreen();
     }
 
     /** Condiciones de privacidad que el cliente acepta en su primer acceso (CU-41). */
     public void mostrarPrivacidad() {
+        mostrarCondiciones(cargador("privacidad.fxml"));
+    }
+
+    /**
+     * Condiciones de privacidad durante el alta (CU-06 paso 5): al aceptarlas se guarda la
+     * cuenta; si no, no se guarda nada.
+     */
+    public void mostrarPrivacidadAlta(ControladorRegistro registro, SolicitudRegistro solicitud) {
         FXMLLoader cargador = cargador("privacidad.fxml");
+        cargador.setControllerFactory(tipo -> new VistaPrivacidad(registro, solicitud));
+        mostrarCondiciones(cargador);
+    }
+
+    private void mostrarCondiciones(FXMLLoader cargador) {
         Parent raiz = cargar(cargador);
         cargador.<VistaPrivacidad>getController().setNavegacion(this);
 
