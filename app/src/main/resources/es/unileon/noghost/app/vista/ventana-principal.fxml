@@ -18,6 +18,8 @@
             </padding>
             <Label text="NoGhost" style="-fx-font-weight: bold;"/>
             <Label fx:id="etiquetaUsuario" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+            <Button fx:id="botonReservaPresencial" text="Nueva reserva en el local"
+                    onAction="#nuevaReservaPresencial"/>
             <Button text="Cerrar sesión" onAction="#cerrarSesion"/>
         </HBox>
     </top>

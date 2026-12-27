@@ -8,6 +8,7 @@ import java.net.URL;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 /**
@@ -92,6 +93,23 @@ public class Navegacion {
         ventana.setTitle("NoGhost");
         ventana.setScene(new Scene(raiz, 1024, 680));
         ventana.centerOnScreen();
+    }
+
+    /**
+     * Reserva presencial o telefónica (RF-42, CU-42) en una ventana modal sobre la principal: al
+     * cerrarla, la ventana principal sigue igual.
+     */
+    public void abrirReservaPresencial() {
+        FXMLLoader cargador = cargador("reserva-presencial.fxml");
+        Parent raiz = cargar(cargador);
+        Stage dialogo = new Stage();
+        dialogo.initOwner(ventana);
+        dialogo.initModality(Modality.WINDOW_MODAL);
+        cargador.<VistaReservaPresencial>getController().setVentana(dialogo);
+
+        dialogo.setTitle("NoGhost · Nueva reserva en el local");
+        dialogo.setScene(new Scene(raiz, 620, 660));
+        dialogo.show();
     }
 
     private static FXMLLoader cargador(String fxml) {
