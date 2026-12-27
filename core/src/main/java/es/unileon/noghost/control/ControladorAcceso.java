@@ -8,6 +8,8 @@ import es.unileon.noghost.persistencia.ConsentimientoDAO;
 import es.unileon.noghost.persistencia.UsuarioDAO;
 import es.unileon.noghost.usuarios.Cliente;
 import es.unileon.noghost.usuarios.ConsentimientoRGPD;
+import es.unileon.noghost.usuarios.RegistroAuditoria;
+import es.unileon.noghost.usuarios.ServicioAuditoria;
 import es.unileon.noghost.usuarios.SesionUsuario;
 import es.unileon.noghost.usuarios.Usuario;
 import java.time.Clock;
@@ -19,7 +21,8 @@ import java.util.logging.Logger;
 
 /**
  * Iniciar sesión (RF-01, CU-01), aceptar la privacidad en el primer acceso (RF-41, CU-41) y
- * cerrar la sesión (RF-44, CU-44) en la aplicación de escritorio.
+ * cerrar la sesión (RF-44, CU-44) en la aplicación de escritorio. Cada inicio de sesión, correcto
+ * o fallido, y cada cierre quedan en la auditoría (RF-17).
  *
  * <p>Si algo falla, lanza {@link ReglaNegocioException} con un mensaje pensado para mostrarlo tal
  * cual al usuario. Si la base de datos no responde, sale la {@code PersistenciaException} del DAO.
@@ -38,6 +41,10 @@ public class ControladorAcceso {
     static final String SIN_ACEPTAR =
             "Para usar NoGhost tienes que aceptar las condiciones de privacidad.";
 
+    /** Tipos de acción que este controlador deja en la auditoría. */
+    static final String INICIO_SESION = "INICIO_SESION";
+    static final String CIERRE_SESION = "CIERRE_SESION";
+
     /**
      * Hash de una contraseña cualquiera. Si el usuario no existe se compara igualmente con él,
      * para que la respuesta tarde lo mismo y no delate qué correos están registrados.
@@ -47,21 +54,23 @@ public class ControladorAcceso {
     private final UsuarioDAO usuarioDAO;
     private final ConsentimientoDAO consentimientoDAO;
     private final SesionUsuario sesion;
+    private final ServicioAuditoria auditoria;
     private final Clock reloj;
     private final boolean pagoActivo;
 
     public ControladorAcceso() {
         this(new UsuarioDAO(), new ConsentimientoDAO(), SesionUsuario.getInstancia(),
-                Clock.systemDefaultZone(),
+                ServicioAuditoria.getInstancia(), Clock.systemDefaultZone(),
                 !"off".equals(ConfiguracionSistema.getInstancia().get("PAYMENT_MODE", "off")));
     }
 
     /** Para los tests: DAO falsos, la sesión que se quiera comprobar y un reloj fijo. */
     ControladorAcceso(UsuarioDAO usuarioDAO, ConsentimientoDAO consentimientoDAO,
-            SesionUsuario sesion, Clock reloj, boolean pagoActivo) {
+            SesionUsuario sesion, ServicioAuditoria auditoria, Clock reloj, boolean pagoActivo) {
         this.usuarioDAO = Objects.requireNonNull(usuarioDAO, "usuarioDAO");
         this.consentimientoDAO = Objects.requireNonNull(consentimientoDAO, "consentimientoDAO");
         this.sesion = Objects.requireNonNull(sesion, "sesion");
+        this.auditoria = Objects.requireNonNull(auditoria, "auditoria");
         this.reloj = Objects.requireNonNull(reloj, "reloj");
         this.pagoActivo = pagoActivo;
     }
@@ -92,17 +101,20 @@ public class ControladorAcceso {
         if (encontrado.isEmpty()) {
             CifradoClaves.coincide(clave, HASH_FICTICIO);
             LOG.info(() -> "Inicio de sesión fallido: identificador desconocido");
+            accesoRechazado(null, "identificador desconocido");
             throw new ReglaNegocioException(CREDENCIALES_INCORRECTAS);
         }
         Usuario usuario = encontrado.get();
         if (!usuario.comprobarClave(clave)) {
             LOG.info(() -> "Inicio de sesión fallido: contraseña incorrecta (usuario "
                     + usuario.getId() + ")");
+            accesoRechazado(usuario.getId(), "contraseña incorrecta");
             throw new ReglaNegocioException(CREDENCIALES_INCORRECTAS);
         }
         if (!usuario.estaActiva()) {
             LOG.info(() -> "Inicio de sesión rechazado: cuenta " + usuario.getEstado()
                     + " (usuario " + usuario.getId() + ")");
+            accesoRechazado(usuario.getId(), "cuenta " + usuario.getEstado());
             throw new ReglaNegocioException(CUENTA_NO_ACTIVA);
         }
 
@@ -110,6 +122,8 @@ public class ControladorAcceso {
         sesion.iniciar(usuario, permisos);
         LOG.info(() -> "Sesión iniciada: usuario " + usuario.getId() + " (" + usuario.getRol()
                 + ", " + permisos.size() + " permisos)");
+        auditoria.registrar(INICIO_SESION, "usuario:" + usuario.getId(),
+                RegistroAuditoria.CORRECTO);
         return usuario;
     }
 
@@ -144,10 +158,21 @@ public class ControladorAcceso {
         LOG.info(() -> "Condiciones de privacidad aceptadas: usuario " + usuario.getId());
     }
 
+    /**
+     * Intento de acceso rechazado. No se sabe quién lo intentó (ejecutor desconocido) y nunca se
+     * guarda lo que escribió: ni el correo o teléfono, ni la contraseña.
+     */
+    private void accesoRechazado(Long idCuenta, String motivo) {
+        String entidad = idCuenta == null ? "usuario:desconocido" : "usuario:" + idCuenta;
+        auditoria.registrarCambio(null, INICIO_SESION, entidad, null, null, motivo,
+                RegistroAuditoria.RECHAZADO);
+    }
+
     /** Cierra la sesión actual. Si no había ninguna, no hace nada. */
     public void cerrarSesion() {
         if (sesion.estaIniciada()) {
             long id = sesion.getUsuario().getId();
+            auditoria.registrar(CIERRE_SESION, "usuario:" + id, RegistroAuditoria.CORRECTO);
             sesion.cerrar();
             LOG.info(() -> "Sesión cerrada: usuario " + id);
         }

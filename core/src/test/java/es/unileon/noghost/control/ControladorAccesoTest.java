@@ -10,13 +10,16 @@ import es.unileon.noghost.comunes.Canal;
 import es.unileon.noghost.comunes.CifradoClaves;
 import es.unileon.noghost.comunes.EstadoCuenta;
 import es.unileon.noghost.comunes.ReglaNegocioException;
+import es.unileon.noghost.persistencia.AuditoriaDAOEnMemoria;
 import es.unileon.noghost.persistencia.ConsentimientoDAO;
 import es.unileon.noghost.persistencia.UsuarioDAO;
 import es.unileon.noghost.usuarios.Administrador;
 import es.unileon.noghost.usuarios.Cliente;
 import es.unileon.noghost.usuarios.ConsentimientoRGPD;
 import es.unileon.noghost.usuarios.Empleado;
+import es.unileon.noghost.usuarios.RegistroAuditoria;
 import es.unileon.noghost.usuarios.Rol;
+import es.unileon.noghost.usuarios.ServicioAuditoria;
 import es.unileon.noghost.usuarios.SesionUsuario;
 import es.unileon.noghost.usuarios.Usuario;
 import java.time.Clock;
@@ -51,8 +54,11 @@ class ControladorAccesoTest {
     private final SesionUsuario sesion = SesionUsuario.getInstancia();
     private final UsuarioDAOFalso dao = new UsuarioDAOFalso();
     private final ConsentimientoDAOFalso consentimientos = new ConsentimientoDAOFalso();
+    private final AuditoriaDAOEnMemoria registros = new AuditoriaDAOEnMemoria();
+    private final ServicioAuditoria auditoria = new ServicioAuditoria(registros, sesion, RELOJ) {
+    };
     private final ControladorAcceso controlador =
-            new ControladorAcceso(dao, consentimientos, sesion, RELOJ, false);
+            new ControladorAcceso(dao, consentimientos, sesion, auditoria, RELOJ, false);
 
     @BeforeEach
     @AfterEach
@@ -190,13 +196,68 @@ class ControladorAccesoTest {
     @Test
     void conElPagoActivoElConsentimientoIncluyeElCargo() {
         ControladorAcceso conPago =
-                new ControladorAcceso(dao, consentimientos, sesion, RELOJ, true);
+                new ControladorAcceso(dao, consentimientos, sesion, auditoria, RELOJ, true);
         conPago.iniciarSesion("cliente@noghost.local", CLAVE);
 
         conPago.aceptarCondiciones(true);
 
         assertTrue(conPago.incluyeCondicionesDeCargo());
         assertTrue(consentimientos.aceptados.get(4L).condicionesCargo());
+    }
+
+    @Test
+    void cadaInicioDeSesionQuedaEnLaAuditoriaConSuUsuario() {
+        controlador.iniciarSesion("admin@noghost.local", CLAVE);
+
+        RegistroAuditoria registro = registros.ultimo();
+        assertEquals(ControladorAcceso.INICIO_SESION, registro.tipoAccion());
+        assertEquals("usuario:1", registro.entidadAfectada());
+        assertEquals(1L, registro.idEjecutor());
+        assertEquals(RegistroAuditoria.CORRECTO, registro.resultado());
+        assertEquals(LocalDateTime.of(2026, 12, 27, 10, 30), registro.fechaHora());
+    }
+
+    @Test
+    void losAccesosFallidosQuedanRechazadosSinSaberQuienLoIntento() {
+        assertThrows(ReglaNegocioException.class,
+                () -> controlador.iniciarSesion("admin@noghost.local", "otra"));
+        assertThrows(ReglaNegocioException.class,
+                () -> controlador.iniciarSesion("nadie@noghost.local", CLAVE));
+        assertThrows(ReglaNegocioException.class,
+                () -> controlador.iniciarSesion("baja@noghost.local", CLAVE));
+
+        assertEquals(3, registros.registros.size());
+        registros.registros.forEach(r -> {
+            assertEquals(RegistroAuditoria.RECHAZADO, r.resultado());
+            assertEquals(null, r.idEjecutor());
+        });
+        assertEquals("usuario:1", registros.registros.get(0).entidadAfectada());
+        assertEquals("contraseña incorrecta", registros.registros.get(0).justificacion());
+        assertEquals("usuario:desconocido", registros.registros.get(1).entidadAfectada());
+        assertEquals("cuenta BAJA", registros.registros.get(2).justificacion());
+    }
+
+    @Test
+    void laAuditoriaNoGuardaNiElCorreoNiLaContrasenaEscritos() {
+        assertThrows(ReglaNegocioException.class,
+                () -> controlador.iniciarSesion("nadie@noghost.local", "ClaveMala99"));
+
+        RegistroAuditoria r = registros.ultimo();
+        String todo = String.join("|", r.entidadAfectada(), String.valueOf(r.valorAnterior()),
+                String.valueOf(r.valorNuevo()), String.valueOf(r.justificacion()));
+        assertFalse(todo.contains("nadie@noghost.local") || todo.contains("ClaveMala99"), todo);
+    }
+
+    @Test
+    void cerrarSesionQuedaEnLaAuditoria() {
+        controlador.iniciarSesion("empleado@noghost.local", CLAVE);
+
+        controlador.cerrarSesion();
+
+        RegistroAuditoria registro = registros.ultimo();
+        assertEquals(ControladorAcceso.CIERRE_SESION, registro.tipoAccion());
+        assertEquals("usuario:2", registro.entidadAfectada());
+        assertEquals(2L, registro.idEjecutor());
     }
 
     @Test
