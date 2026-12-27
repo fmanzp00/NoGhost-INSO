@@ -19,6 +19,7 @@ import es.unileon.noghost.persistencia.AuditoriaDAOEnMemoria;
 import es.unileon.noghost.persistencia.ConsentimientoDAO;
 import es.unileon.noghost.persistencia.UsuarioDAO;
 import es.unileon.noghost.reservas.Cita;
+import es.unileon.noghost.reservas.ClienteBloqueadoException;
 import es.unileon.noghost.reservas.EstadoPendiente;
 import es.unileon.noghost.reservas.EventoCita;
 import es.unileon.noghost.reservas.FuenteDisponibilidad;
@@ -26,6 +27,7 @@ import es.unileon.noghost.reservas.GestorDisponibilidad;
 import es.unileon.noghost.reservas.PublicadorEventos;
 import es.unileon.noghost.reservas.TipoEvento;
 import es.unileon.noghost.reservas.ValidadorAforo;
+import es.unileon.noghost.reservas.ValidadorInasistencias;
 import es.unileon.noghost.reservas.ValidadorTurno;
 import es.unileon.noghost.usuarios.Cliente;
 import es.unileon.noghost.usuarios.ConsentimientoRGPD;
@@ -110,8 +112,10 @@ class ControladorReservaPresencialTest {
             }
         };
         GestorDisponibilidad disponibilidad = new GestorDisponibilidad(fuente, 30);
-        ValidadorTurno cadena = new ValidadorTurno(disponibilidad);
-        cadena.enlazar(new ValidadorAforo(disponibilidad));
+        ValidadorInasistencias cadena =
+                new ValidadorInasistencias(c -> faltas.getOrDefault(c.getId(), 0));
+        cadena.enlazar(new ValidadorTurno(disponibilidad))
+                .enlazar(new ValidadorAforo(disponibilidad));
         ControladorReservas reservas = new ControladorReservas(disponibilidad, cadena,
                 () -> List.of(corte), () -> List.of(eva), (cita, aforo) -> {
                     cita.asignarId(citas.size() + 1L);
@@ -239,6 +243,20 @@ class ControladorReservaPresencialTest {
 
         assertThrows(ClienteBloqueadoException.class,
                 () -> controlador.iniciarReserva(ficha, Canal.PRESENCIAL));
+    }
+
+    @Test
+    void siFaltaMientrasTantoLaCadenaLoBloqueaAlConfirmar() {
+        faltas.put(3L, 2);
+        controlador.iniciarReserva(controlador.buscarCliente("600000003").orElseThrow(),
+                Canal.PRESENCIAL);
+        controlador.seleccionarServicio(1L);
+        controlador.seleccionarHora(controlador.seleccionarDia(HOY.plusDays(1), 2L).getFirst());
+        faltas.put(3L, 3);
+
+        assertThrows(ClienteBloqueadoException.class, controlador::confirmar);
+        assertTrue(citas.isEmpty());
+        assertTrue(eventos.isEmpty());
     }
 
     @Test

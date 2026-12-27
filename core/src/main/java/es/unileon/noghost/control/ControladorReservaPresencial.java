@@ -12,10 +12,11 @@ import es.unileon.noghost.persistencia.CitaDAO;
 import es.unileon.noghost.persistencia.ConsentimientoDAO;
 import es.unileon.noghost.persistencia.UsuarioDAO;
 import es.unileon.noghost.reservas.Cita;
-import es.unileon.noghost.reservas.EstadoNoAsistido;
+import es.unileon.noghost.reservas.ClienteBloqueadoException;
 import es.unileon.noghost.reservas.EventoCita;
 import es.unileon.noghost.reservas.PublicadorEventos;
 import es.unileon.noghost.reservas.TipoEvento;
+import es.unileon.noghost.reservas.ValidadorInasistencias;
 import es.unileon.noghost.usuarios.Cliente;
 import es.unileon.noghost.usuarios.ConsentimientoRGPD;
 import es.unileon.noghost.usuarios.Empleado;
@@ -29,6 +30,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.ToIntFunction;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
@@ -40,7 +42,8 @@ import java.util.regex.Pattern;
  *   <li>{@link #darDeAlta}: si no existe, se crea su ficha sin correo ni contraseña, con su
  *       consentimiento verbal (3a, CU-41). Podrá completarla registrándose (CU-06 4c).</li>
  *   <li>{@link #iniciarReserva}: con {@value #LIMITE_INASISTENCIAS} o más inasistencias se rechaza
- *       y queda en la auditoría (4a). Se comprueba siempre antes de enseñar los horarios.</li>
+ *       y queda en la auditoría (4a). Se comprueba siempre antes de enseñar los horarios; al
+ *       confirmar, {@link ValidadorInasistencias} lo vuelve a comprobar en la cadena.</li>
  *   <li>Servicio, día, hora y {@link #confirmar}: los hace el {@link ControladorReservas} de la
  *       reserva normal (Builder y cadena de validadores), sin duplicar nada (pasos 5-9).</li>
  * </ol>
@@ -53,7 +56,7 @@ public class ControladorReservaPresencial {
     private static final Logger LOG = Logger.getLogger(ControladorReservaPresencial.class.getName());
 
     /** A partir de cuántas inasistencias no se puede reservar (RF-42). */
-    public static final int LIMITE_INASISTENCIAS = 3;
+    public static final int LIMITE_INASISTENCIAS = ValidadorInasistencias.LIMITE;
 
     /** Permiso del rol que lo puede usar (tabla {@code rol_permiso}). */
     static final String PERMISO = "RESERVA_PRESENCIAL";
@@ -121,9 +124,14 @@ public class ControladorReservaPresencial {
     }
 
     private static ContadorInasistencias contarEn(CitaDAO citaDAO) {
-        return idCliente -> (int) citaDAO.deCliente(idCliente).stream()
-                .filter(c -> c.getEstado() == EstadoNoAsistido.getInstancia())
-                .count();
+        ToIntFunction<Cliente> contar = ValidadorInasistencias.contandoEn(citaDAO::deCliente);
+        return idCliente -> contar.applyAsInt(clientePorId(idCliente));
+    }
+
+    /** {@code CitaDAO.deCliente} solo usa el id. */
+    private static Cliente clientePorId(long id) {
+        return new Cliente(id, "-", "-", "-", null, false, null, EstadoCuenta.ACTIVA,
+                LocalDate.EPOCH, Canal.PRESENCIAL, false);
     }
 
     /**

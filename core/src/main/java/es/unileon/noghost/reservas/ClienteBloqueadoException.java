@@ -1,11 +1,11 @@
-package es.unileon.noghost.control;
+package es.unileon.noghost.reservas;
 
 import es.unileon.noghost.comunes.ReglaNegocioException;
 
 /**
- * CU-42 4a: el cliente ha faltado a {@value ControladorReservaPresencial#LIMITE_INASISTENCIAS} o
- * más citas (o su cuenta no está activa) y no se le puede reservar. La vista lo muestra en una
- * alerta modal con el número de inasistencias; el empleado no puede saltársela.
+ * El cliente ha faltado a {@value ValidadorInasistencias#LIMITE} o más citas sin avisar (o su
+ * cuenta no está activa) y no se le puede reservar por ningún canal (RF-42, CU-42 4a). En la
+ * reserva del local la vista lo muestra en una alerta modal con el número de inasistencias.
  */
 public class ClienteBloqueadoException extends ReglaNegocioException {
 
