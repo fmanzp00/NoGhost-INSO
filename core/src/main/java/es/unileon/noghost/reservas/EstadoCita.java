@@ -1,12 +1,13 @@
 package es.unileon.noghost.reservas;
 
+import es.unileon.noghost.comunes.ReglaNegocioException;
 import java.util.Locale;
 
 /**
- * Estado de una {@link Cita} (DCD Fig. 8).
+ * Estado de una {@link Cita} (patrón State, DCD Fig. 8).
  *
- * <p>En la Fase 1 define la identidad única de cada uno de los cinco estados con los nombres que
- * usa la agenda. En la Fase 2 (PT2.E) incorpora las transiciones del patrón State.
+ * <p>Cada subclase representa un estado concreto (Singleton) y define únicamente las transiciones
+ * válidas desde él; cualquier operación no permitida lanza {@link ReglaNegocioException}.
  */
 public abstract class EstadoCita {
 
@@ -15,6 +16,46 @@ public abstract class EstadoCita {
 
     /** Nombre visible del estado en la interfaz y en la base de datos. */
     public abstract String getNombre();
+
+    /** Cancela la cita si el estado actual lo permite. */
+    public void cancelar(Cita cita) {
+        throw new ReglaNegocioException(
+                "No se puede cancelar una cita en estado «" + getNombre() + "».");
+    }
+
+    /** Marca la cita como no asistida si el estado actual lo permite. */
+    public void marcarNoAsistido(Cita cita) {
+        throw new ReglaNegocioException(
+                "No se puede marcar como no asistida una cita en estado «" + getNombre() + "».");
+    }
+
+    /** Marca la cita como completada si el estado actual lo permite. */
+    public void completar(Cita cita) {
+        throw new ReglaNegocioException(
+                "No se puede completar una cita en estado «" + getNombre() + "».");
+    }
+
+    /** Perdona una penalización por causa mayor pasando la cita a cancelada sin cargo. */
+    public void perdonar(Cita cita) {
+        throw new ReglaNegocioException(
+                "No se puede perdonar una cita en estado «" + getNombre() + "».");
+    }
+
+    /** Registra el cobro de la cita si el estado actual lo admite. */
+    public void cobrar(Cita cita) {
+        throw new ReglaNegocioException(
+                "No se puede cobrar una cita en estado «" + getNombre() + "».");
+    }
+
+    /** Indica si la cita se puede cancelar desde este estado. */
+    public boolean permiteCancelar() {
+        return false;
+    }
+
+    /** Indica si la cita admite cobro desde este estado. */
+    public boolean permiteCobrar() {
+        return false;
+    }
 
     /** Resuelve la instancia única correspondiente al nombre guardado. */
     public static EstadoCita desdeNombre(String nombre) {

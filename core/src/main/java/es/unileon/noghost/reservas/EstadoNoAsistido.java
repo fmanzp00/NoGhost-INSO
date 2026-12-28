@@ -1,6 +1,6 @@
 package es.unileon.noghost.reservas;
 
-/** Estado de una cita a la que el cliente no asistió (DCD Fig. 8, Singleton). */
+/** Estado de una cita a la que el cliente no se presentó (patrón State y Singleton, DCD Fig. 8). */
 public final class EstadoNoAsistido extends EstadoCita {
 
     public static final String NOMBRE = "No asistido";
@@ -16,5 +16,10 @@ public final class EstadoNoAsistido extends EstadoCita {
     @Override
     public String getNombre() {
         return NOMBRE;
+    }
+
+    @Override
+    public void perdonar(Cita cita) {
+        cita.cambiarEstado(EstadoCanceladaSinCargo.getInstancia());
     }
 }
