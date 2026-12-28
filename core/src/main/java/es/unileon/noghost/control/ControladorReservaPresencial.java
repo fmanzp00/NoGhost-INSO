@@ -13,9 +13,6 @@ import es.unileon.noghost.persistencia.ConsentimientoDAO;
 import es.unileon.noghost.persistencia.UsuarioDAO;
 import es.unileon.noghost.reservas.Cita;
 import es.unileon.noghost.reservas.ClienteBloqueadoException;
-import es.unileon.noghost.reservas.EventoCita;
-import es.unileon.noghost.reservas.PublicadorEventos;
-import es.unileon.noghost.reservas.TipoEvento;
 import es.unileon.noghost.reservas.ValidadorInasistencias;
 import es.unileon.noghost.usuarios.Cliente;
 import es.unileon.noghost.usuarios.ConsentimientoRGPD;
@@ -48,8 +45,8 @@ import java.util.regex.Pattern;
  *       reserva normal (Builder y cadena de validadores), sin duplicar nada (pasos 5-9).</li>
  * </ol>
  *
- * <p>Al confirmar se publica {@link TipoEvento#CREADA} (Observer), así que la auditoría la apunta
- * sin que este controlador la llame.
+ * <p>Al confirmar, {@link ControladorReservas} publica {@code CREADA} con {@code porLocal = true}
+ * (Observer), así que la auditoría la apunta sin que este controlador la llame.
  */
 public class ControladorReservaPresencial {
 
@@ -89,7 +86,6 @@ public class ControladorReservaPresencial {
     private final ConsentimientoDAO consentimientoDAO;
     private final ContadorInasistencias inasistencias;
     private final ControladorReservas reservas;
-    private final PublicadorEventos publicador;
     private final SesionUsuario sesion;
     private final ServicioAuditoria auditoria;
     private final ControladorRegistro.Transaccion transaccion;
@@ -100,8 +96,8 @@ public class ControladorReservaPresencial {
 
     public ControladorReservaPresencial() {
         this(new UsuarioDAO(), new ConsentimientoDAO(), contarEn(new CitaDAO()),
-                new ControladorReservas(), PublicadorEventos.getInstancia(),
-                SesionUsuario.getInstancia(), ServicioAuditoria.getInstancia(),
+                new ControladorReservas(), SesionUsuario.getInstancia(),
+                ServicioAuditoria.getInstancia(),
                 GestorConexiones.getInstancia()::enTransaccion, Clock.systemDefaultZone(),
                 !"off".equals(ConfiguracionSistema.getInstancia().get("PAYMENT_MODE", "off")));
     }
@@ -109,13 +105,12 @@ public class ControladorReservaPresencial {
     /** Para los tests: DAO falsos, reserva sin BD, transacción directa y un reloj fijo. */
     ControladorReservaPresencial(UsuarioDAO usuarioDAO, ConsentimientoDAO consentimientoDAO,
             ContadorInasistencias inasistencias, ControladorReservas reservas,
-            PublicadorEventos publicador, SesionUsuario sesion, ServicioAuditoria auditoria,
+            SesionUsuario sesion, ServicioAuditoria auditoria,
             ControladorRegistro.Transaccion transaccion, Clock reloj, boolean pagoActivo) {
         this.usuarioDAO = Objects.requireNonNull(usuarioDAO, "usuarioDAO");
         this.consentimientoDAO = Objects.requireNonNull(consentimientoDAO, "consentimientoDAO");
         this.inasistencias = Objects.requireNonNull(inasistencias, "inasistencias");
         this.reservas = Objects.requireNonNull(reservas, "reservas");
-        this.publicador = Objects.requireNonNull(publicador, "publicador");
         this.sesion = Objects.requireNonNull(sesion, "sesion");
         this.auditoria = Objects.requireNonNull(auditoria, "auditoria");
         this.transaccion = Objects.requireNonNull(transaccion, "transaccion");
@@ -250,8 +245,9 @@ public class ControladorReservaPresencial {
     }
 
     /**
-     * CU-42 pasos 8-9: vuelve a comprobar el tramo y guarda la cita en estado Pendiente. Después
-     * avisa a los observadores (la auditoría, y más adelante los avisos al cliente y la agenda).
+     * CU-42 pasos 8-9: vuelve a comprobar el tramo y guarda la cita en estado Pendiente.
+     * {@link ControladorReservas} avisa después a los observadores (la auditoría, y más adelante
+     * los avisos al cliente y la agenda).
      *
      * @throws ReglaNegocioException si otro usuario ha ocupado el tramo mientras tanto (9a)
      */
@@ -260,7 +256,6 @@ public class ControladorReservaPresencial {
         Cliente c = clienteEnCurso();
         Cita cita = reservas.confirmarReserva();
         this.cliente = null;
-        publicador.notificar(new EventoCita(TipoEvento.CREADA, cita.getId(), c, true, null));
         LOG.info(() -> "Reserva presencial " + cita.getCodigo() + " para el usuario " + c.getId());
         return cita;
     }

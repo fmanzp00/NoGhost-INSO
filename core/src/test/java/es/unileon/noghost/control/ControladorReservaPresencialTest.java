@@ -116,18 +116,17 @@ class ControladorReservaPresencialTest {
                 new ValidadorInasistencias(c -> faltas.getOrDefault(c.getId(), 0));
         cadena.enlazar(new ValidadorTurno(disponibilidad))
                 .enlazar(new ValidadorAforo(disponibilidad));
+        PublicadorEventos publicador = new PublicadorEventos();
+        publicador.suscribir(eventos::add);
         ControladorReservas reservas = new ControladorReservas(disponibilidad, cadena,
                 () -> List.of(corte), () -> List.of(eva), (cita, aforo) -> {
                     cita.asignarId(citas.size() + 1L);
                     citas.add(cita);
                     return true;
-                }, cl -> List.of(), RELOJ);
-
-        PublicadorEventos publicador = new PublicadorEventos();
-        publicador.suscribir(eventos::add);
+                }, cl -> List.of(), publicador, RELOJ);
 
         controlador = new ControladorReservaPresencial(usuarios, consentimientos,
-                id -> faltas.getOrDefault(id, 0), reservas, publicador, sesion, auditoria,
+                id -> faltas.getOrDefault(id, 0), reservas, sesion, auditoria,
                 operacion -> {
                     transacciones++;
                     operacion.run();
@@ -286,6 +285,7 @@ class ControladorReservaPresencialTest {
         assertSame(carlos, cita.getCliente());
         assertSame(eva, cita.getRegistradaPor());
 
+        assertEquals(1, eventos.size());
         EventoCita evento = eventos.getFirst();
         assertEquals(TipoEvento.CREADA, evento.tipo());
         assertEquals(cita.getId(), evento.idCita());
