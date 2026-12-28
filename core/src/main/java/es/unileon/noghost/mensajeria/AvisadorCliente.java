@@ -1,6 +1,5 @@
 package es.unileon.noghost.mensajeria;
 
-import es.unileon.noghost.comunes.IntegracionException;
 import es.unileon.noghost.persistencia.CitaDAO;
 import es.unileon.noghost.persistencia.NotificacionDAO;
 import es.unileon.noghost.reservas.Cita;
@@ -36,19 +35,6 @@ public class AvisadorCliente implements ObservadorCita {
     /** Mientras no exista la vinculación con Telegram (RF-18), nadie tiene chat. */
     public static final BuscadorChat SIN_CHATS = cliente -> Optional.empty();
 
-    /** Mientras no exista la cola de salida hacia el bot, Telegram no está disponible. */
-    static final CanalMensajeria CANAL_SIN_CONFIGURAR = new CanalMensajeria() {
-        @Override
-        public void enviar(String destinatario, String texto) {
-            throw new IntegracionException("Telegram no está configurado");
-        }
-
-        @Override
-        public boolean estaDisponible() {
-            return false;
-        }
-    };
-
     private final NotificacionDAO notificacionDAO;
     private final CanalMensajeria canal;
     private final BuscadorChat chats;
@@ -64,11 +50,16 @@ public class AvisadorCliente implements ObservadorCita {
         this.reloj = Objects.requireNonNull(reloj, "reloj");
     }
 
-    /** El de la app: panel en la BD, y Telegram en cuanto haya chats y cola de salida. */
+    /**
+     * El de la app: el panel en la BD y Telegram a través de la cola de salida, que vacía el bot.
+     * Hasta que exista la vinculación con Telegram (RF-18), nadie tiene chat.
+     */
     public static AvisadorCliente porDefecto() {
+        NotificacionDAO notificaciones = new NotificacionDAO();
         CitaDAO citas = new CitaDAO();
-        return new AvisadorCliente(new NotificacionDAO(), CANAL_SIN_CONFIGURAR, SIN_CHATS,
-                citas::buscar, Clock.systemDefaultZone());
+        Clock reloj = Clock.systemDefaultZone();
+        return new AvisadorCliente(notificaciones, new ColaSalida(notificaciones, reloj),
+                SIN_CHATS, citas::buscar, reloj);
     }
 
     /**
