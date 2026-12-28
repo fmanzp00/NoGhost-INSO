@@ -106,6 +106,36 @@ public class Cita {
         this.estado = nuevoEstado;
     }
 
+    /** Delega la cancelación en el estado actual (patrón State). */
+    public void cancelar() {
+        estado.cancelar(this);
+    }
+
+    /** Delega el marcado de inasistencia en el estado actual (patrón State). */
+    public void marcarNoAsistido() {
+        estado.marcarNoAsistido(this);
+    }
+
+    /** Delega la finalización de la cita en el estado actual (patrón State). */
+    public void completar() {
+        estado.completar(this);
+    }
+
+    /** Delega el perdón por causa mayor en el estado actual (patrón State). */
+    public void perdonar() {
+        estado.perdonar(this);
+    }
+
+    /** Delega la validación/transición de cobro en el estado actual (patrón State). */
+    public void cobrar() {
+        estado.cobrar(this);
+    }
+
+    /** Indica si la cita se puede cancelar en su estado actual. */
+    public boolean permiteCancelar() {
+        return estado.permiteCancelar();
+    }
+
     /** Horas completas que faltan desde el instante actual del reloj hasta el inicio de la cita. */
     public long horasHastaInicio(Clock reloj) {
         if (reloj == null) {
