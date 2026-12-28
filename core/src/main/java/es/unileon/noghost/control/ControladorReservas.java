@@ -9,8 +9,11 @@ import es.unileon.noghost.persistencia.CitaDAO;
 import es.unileon.noghost.persistencia.DisponibilidadDAO;
 import es.unileon.noghost.persistencia.ServicioDAO;
 import es.unileon.noghost.reservas.Cita;
+import es.unileon.noghost.reservas.EventoCita;
 import es.unileon.noghost.reservas.GestorDisponibilidad;
+import es.unileon.noghost.reservas.PublicadorEventos;
 import es.unileon.noghost.reservas.ReservaBuilder;
+import es.unileon.noghost.reservas.TipoEvento;
 import es.unileon.noghost.reservas.ValidadorAforo;
 import es.unileon.noghost.reservas.ValidadorInasistencias;
 import es.unileon.noghost.reservas.ValidadorReserva;
@@ -44,6 +47,7 @@ public class ControladorReservas {
     private final Supplier<List<Empleado>> proveedorProfesionales;
     private final GuardadoCita guardadoCita;
     private final Function<Cliente, List<Cita>> consultaCitasCliente;
+    private final PublicadorEventos publicador;
     private final Clock reloj;
 
     private ReservaBuilder builder;
@@ -78,6 +82,7 @@ public class ControladorReservas {
                 disponibilidadDAO::listarProfesionalesActivos,
                 citaDAO::insertarSiHayAforo,
                 citaDAO::deCliente,
+                PublicadorEventos.getInstancia(),
                 reloj);
     }
 
@@ -89,12 +94,33 @@ public class ControladorReservas {
             GuardadoCita guardadoCita,
             Function<Cliente, List<Cita>> consultaCitasCliente,
             Clock reloj) {
+        this(
+                disponibilidad,
+                validadores,
+                proveedorServicios,
+                proveedorProfesionales,
+                guardadoCita,
+                consultaCitasCliente,
+                new PublicadorEventos(),
+                reloj);
+    }
+
+    public ControladorReservas(
+            GestorDisponibilidad disponibilidad,
+            ValidadorReserva validadores,
+            Supplier<List<Servicio>> proveedorServicios,
+            Supplier<List<Empleado>> proveedorProfesionales,
+            GuardadoCita guardadoCita,
+            Function<Cliente, List<Cita>> consultaCitasCliente,
+            PublicadorEventos publicador,
+            Clock reloj) {
         this.disponibilidad = Objects.requireNonNull(disponibilidad, "disponibilidad");
         this.validadores = Objects.requireNonNull(validadores, "validadores");
         this.proveedorServicios = Objects.requireNonNull(proveedorServicios, "proveedorServicios");
         this.proveedorProfesionales = Objects.requireNonNull(proveedorProfesionales, "proveedorProfesionales");
         this.guardadoCita = Objects.requireNonNull(guardadoCita, "guardadoCita");
         this.consultaCitasCliente = Objects.requireNonNull(consultaCitasCliente, "consultaCitasCliente");
+        this.publicador = Objects.requireNonNull(publicador, "publicador");
         this.reloj = Objects.requireNonNull(reloj, "reloj");
     }
 
@@ -178,6 +204,14 @@ public class ControladorReservas {
         return builder.calcularPrecio();
     }
 
+    /** Indica si la franja elegida empieza dentro de menos de 24 horas (aviso CU-43 9a). */
+    public boolean faltaMenosDe24Horas(FranjaHoraria franja) {
+        if (franja == null) {
+            return false;
+        }
+        return franja.horasDesde(LocalDateTime.now(reloj)) < 24;
+    }
+
     public Optional<ReservaBuilder> getReservaEnCurso() {
         return Optional.ofNullable(builder);
     }
@@ -199,6 +233,11 @@ public class ControladorReservas {
                     "La hora elegida acaba de ocuparse. Por favor, selecciona otro tramo disponible.");
         }
         this.builder = null;
+        if (cita.getId() != null) {
+            boolean porLocal = cita.getRegistradaPor() != null;
+            publicador.notificar(new EventoCita(
+                    TipoEvento.CREADA, cita.getId(), cita.getCliente(), porLocal, null));
+        }
         return cita;
     }
 
