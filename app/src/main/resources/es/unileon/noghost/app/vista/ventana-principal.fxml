@@ -17,6 +17,7 @@
                 <Insets top="8" right="12" bottom="8" left="12"/>
             </padding>
             <Label text="NoGhost" style="-fx-font-weight: bold;"/>
+            <Button fx:id="botonAvisos" text="Avisos" onAction="#abrirAvisos"/>
             <Label fx:id="etiquetaUsuario" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
             <Button text="Cerrar sesión" onAction="#cerrarSesion"/>
         </HBox>
