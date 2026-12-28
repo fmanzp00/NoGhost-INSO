@@ -2,6 +2,8 @@ package es.unileon.noghost.app.vista;
 
 import es.unileon.noghost.control.ControladorRegistro;
 import es.unileon.noghost.control.SolicitudRegistro;
+import es.unileon.noghost.usuarios.Cliente;
+import es.unileon.noghost.usuarios.SesionUsuario;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URL;
@@ -18,8 +20,10 @@ import javafx.stage.Stage;
  */
 public class Navegacion {
 
-    /** Lo que se ve debajo de la barra de sesión al entrar. */
+    /** Lo que se ve debajo de la barra de sesión al entrar como personal del local. */
     static final String CONTENIDO_PRINCIPAL = "servicios.fxml";
+    /** Lo que se ve debajo de la barra de sesión al entrar como cliente (RF-43). */
+    static final String CONTENIDO_CLIENTE = "mis-citas.fxml";
 
     private final Stage ventana;
 
@@ -86,12 +90,21 @@ public class Navegacion {
     public void mostrarPrincipal() {
         FXMLLoader cargador = cargador("ventana-principal.fxml");
         Parent raiz = cargar(cargador);
-        Parent contenido = cargar(cargador(CONTENIDO_PRINCIPAL));
+        String vistaContenido = vistaInicialParaSesion();
+        Parent contenido = cargar(cargador(vistaContenido));
         cargador.<VistaPrincipal>getController().mostrar(this, contenido);
 
         ventana.setTitle("NoGhost");
         ventana.setScene(new Scene(raiz, 1024, 680));
         ventana.centerOnScreen();
+    }
+
+    private static String vistaInicialParaSesion() {
+        SesionUsuario sesion = SesionUsuario.getInstancia();
+        if (sesion.estaIniciada() && sesion.getUsuario() instanceof Cliente) {
+            return CONTENIDO_CLIENTE;
+        }
+        return CONTENIDO_PRINCIPAL;
     }
 
     private static FXMLLoader cargador(String fxml) {
