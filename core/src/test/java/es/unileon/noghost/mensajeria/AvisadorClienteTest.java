@@ -8,19 +8,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import es.unileon.noghost.comunes.Canal;
 import es.unileon.noghost.comunes.EstadoCuenta;
 import es.unileon.noghost.persistencia.NotificacionDAO;
+import es.unileon.noghost.reservas.Cita;
 import es.unileon.noghost.usuarios.Cliente;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 
 /** RF-22: el aviso va siempre al panel y, solo si hay chat vinculado, también a Telegram. */
 class AvisadorClienteTest {
 
     private static final LocalDateTime AHORA = LocalDateTime.of(2026, 12, 28, 12, 0);
+    private static final ZoneId ZONA = ZoneId.of("Europe/Madrid");
+    private static final Clock RELOJ = Clock.fixed(AHORA.atZone(ZONA).toInstant(), ZONA);
+    private static final Function<Long, Optional<Cita>> SIN_CITAS = id -> Optional.empty();
     private static final Cliente CARLOS = cliente(3L, "Carlos");
     private static final Cliente LUCIA = cliente(4L, "Lucía");
 
@@ -28,7 +35,7 @@ class AvisadorClienteTest {
     private final CanalConsola telegram = new CanalConsola();
     /** Solo Lucía tiene Telegram vinculado. */
     private final AvisadorCliente avisador = new AvisadorCliente(panel, telegram,
-            c -> Optional.ofNullable(Map.of(4L, "555001").get(c.getId())));
+            c -> Optional.ofNullable(Map.of(4L, "555001").get(c.getId())), SIN_CITAS, RELOJ);
 
     @Test
     void sinChatVinculadoSoloAvisaAlPanel() {
@@ -77,7 +84,8 @@ class AvisadorClienteTest {
 
     @Test
     void unChatEnBlancoCuentaComoSinVincular() {
-        AvisadorCliente conChatVacio = new AvisadorCliente(panel, telegram, c -> Optional.of(" "));
+        AvisadorCliente conChatVacio = new AvisadorCliente(panel, telegram, c -> Optional.of(" "),
+                SIN_CITAS, RELOJ);
 
         conChatVacio.avisar(new MensajePersonalizado(CARLOS, AHORA, "Hola"));
 
@@ -87,7 +95,8 @@ class AvisadorClienteTest {
 
     @Test
     void sinVinculacionTodaviaNadieRecibeTelegram() {
-        AvisadorCliente sinChats = new AvisadorCliente(panel, telegram, AvisadorCliente.SIN_CHATS);
+        AvisadorCliente sinChats = new AvisadorCliente(panel, telegram, AvisadorCliente.SIN_CHATS,
+                SIN_CITAS, RELOJ);
 
         sinChats.avisar(new MensajePersonalizado(LUCIA, AHORA, "Hola"));
 
