@@ -2,6 +2,7 @@ package es.unileon.noghost.app.vista;
 
 import es.unileon.noghost.comunes.PersistenciaException;
 import es.unileon.noghost.comunes.ReglaNegocioException;
+import es.unileon.noghost.control.ControladorCitasImpl;
 import es.unileon.noghost.control.ControladorReservas;
 import es.unileon.noghost.reservas.Cita;
 import es.unileon.noghost.usuarios.Cliente;
@@ -24,7 +25,9 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
+import javafx.scene.input.MouseButton;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
@@ -58,6 +61,8 @@ public class VistaMisCitas {
     @FXML
     private Button botonNuevaReserva;
     @FXML
+    private Button botonDetalle;
+    @FXML
     private Button botonRecargar;
     @FXML
     private Label etiquetaEstado;
@@ -79,6 +84,17 @@ public class VistaMisCitas {
         columnaEstado.setCellValueFactory(
                 c -> new ReadOnlyStringWrapper(c.getValue().getEstado().getNombre()));
         tablaCitas.setPlaceholder(new Label("Todavía no tienes citas registradas."));
+        botonDetalle.disableProperty().bind(
+                tablaCitas.getSelectionModel().selectedItemProperty().isNull());
+        tablaCitas.setRowFactory(tabla -> {
+            TableRow<Cita> fila = new TableRow<>();
+            fila.setOnMouseClicked(e -> {
+                if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 2 && !fila.isEmpty()) {
+                    abrirDetalle();
+                }
+            });
+            return fila;
+        });
 
         Usuario usuario = SesionUsuario.getInstancia().getUsuario();
         if (usuario instanceof Cliente cliente) {
@@ -94,6 +110,35 @@ public class VistaMisCitas {
     @FXML
     private void cargarCitas() {
         cargarCitasConMensaje(null);
+    }
+
+    @FXML
+    private void abrirDetalle() {
+        Cita seleccionada = tablaCitas.getSelectionModel().getSelectedItem();
+        if (seleccionada == null || seleccionada.getId() == null) {
+            return;
+        }
+        URL recurso = VistaMisCitas.class.getResource("detalle-cita.fxml");
+        if (recurso == null) {
+            throw new IllegalStateException("No se encuentra la vista detalle-cita.fxml");
+        }
+        FXMLLoader cargador = new FXMLLoader(recurso);
+        Parent raiz;
+        try {
+            raiz = cargador.load();
+        } catch (IOException e) {
+            throw new UncheckedIOException("No se pudo cargar detalle-cita.fxml", e);
+        }
+        VistaDetalleCita vista = cargador.getController();
+        vista.mostrar(seleccionada.getId(), new ControladorCitasImpl(), this::cargarCitasConMensaje);
+
+        Stage modal = new Stage();
+        modal.initModality(Modality.APPLICATION_MODAL);
+        modal.initOwner(tablaCitas.getScene().getWindow());
+        modal.setTitle("NoGhost · Detalle de la cita");
+        modal.setScene(new Scene(raiz));
+        modal.setResizable(false);
+        modal.show();
     }
 
     @FXML
