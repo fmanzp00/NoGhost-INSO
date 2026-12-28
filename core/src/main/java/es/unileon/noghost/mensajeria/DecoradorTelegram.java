@@ -1,6 +1,7 @@
 package es.unileon.noghost.mensajeria;
 
 import es.unileon.noghost.comunes.IntegracionException;
+import es.unileon.noghost.comunes.PersistenciaException;
 import java.util.Objects;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -9,8 +10,9 @@ import java.util.logging.Logger;
  * Añade Telegram al aviso (patrón Decorator, RF-22): lo manda al chat vinculado del cliente y
  * después lo pasa al notificador envuelto, que acaba guardándolo en el panel.
  *
- * <p>Si Telegram falla o no está configurado, el aviso no se pierde: se queda en el panel sin la
- * marca de enviado por Telegram, y el fallo solo se apunta en el log.
+ * <p>Si Telegram falla, no está configurado o no se puede dejar el mensaje en la cola de salida,
+ * el aviso no se pierde: se queda en el panel sin la marca de enviado por Telegram, y el fallo
+ * solo se apunta en el log.
  */
 public class DecoradorTelegram extends DecoradorNotificador {
 
@@ -35,7 +37,7 @@ public class DecoradorTelegram extends DecoradorNotificador {
             try {
                 canal.enviar(chatId, n.componerTexto());
                 n.marcarEnviadaPorTelegram();
-            } catch (IntegracionException e) {
+            } catch (IntegracionException | PersistenciaException e) {
                 LOG.log(Level.WARNING, "No se pudo mandar el aviso por Telegram al cliente "
                         + n.getDestinatario().getId() + "; queda solo en su panel", e);
             }
