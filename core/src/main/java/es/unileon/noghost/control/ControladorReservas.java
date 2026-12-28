@@ -15,6 +15,7 @@ import es.unileon.noghost.reservas.PublicadorEventos;
 import es.unileon.noghost.reservas.ReservaBuilder;
 import es.unileon.noghost.reservas.TipoEvento;
 import es.unileon.noghost.reservas.ValidadorAforo;
+import es.unileon.noghost.reservas.ValidadorInasistencias;
 import es.unileon.noghost.reservas.ValidadorReserva;
 import es.unileon.noghost.reservas.ValidadorTurno;
 import es.unileon.noghost.usuarios.Cliente;
@@ -70,7 +71,7 @@ public class ControladorReservas {
             Clock reloj) {
         this(
                 new GestorDisponibilidad(disponibilidadDAO),
-                crearCadenaPorDefecto(new GestorDisponibilidad(disponibilidadDAO)),
+                crearCadenaPorDefecto(new GestorDisponibilidad(disponibilidadDAO), citaDAO),
                 () -> {
                     try {
                         return servicioDAO.listarActivos();
@@ -123,10 +124,14 @@ public class ControladorReservas {
         this.reloj = Objects.requireNonNull(reloj, "reloj");
     }
 
-    private static ValidadorReserva crearCadenaPorDefecto(GestorDisponibilidad disponibilidad) {
-        ValidadorTurno turno = new ValidadorTurno(disponibilidad);
-        turno.enlazar(new ValidadorAforo(disponibilidad));
-        return turno;
+    /** Inasistencias (RF-42) -> turno -> aforo. */
+    private static ValidadorReserva crearCadenaPorDefecto(GestorDisponibilidad disponibilidad,
+            CitaDAO citaDAO) {
+        ValidadorInasistencias inasistencias = new ValidadorInasistencias(
+                ValidadorInasistencias.contandoEn(citaDAO::deCliente));
+        inasistencias.enlazar(new ValidadorTurno(disponibilidad))
+                .enlazar(new ValidadorAforo(disponibilidad));
+        return inasistencias;
     }
 
     public void iniciarReserva(Cliente cliente, Canal canal) {
