@@ -15,8 +15,11 @@ import es.unileon.noghost.negocio.Servicio;
 import es.unileon.noghost.negocio.Turno;
 import es.unileon.noghost.reservas.Cita;
 import es.unileon.noghost.reservas.EstadoPendiente;
+import es.unileon.noghost.reservas.EventoCita;
 import es.unileon.noghost.reservas.FuenteDisponibilidad;
 import es.unileon.noghost.reservas.GestorDisponibilidad;
+import es.unileon.noghost.reservas.PublicadorEventos;
+import es.unileon.noghost.reservas.TipoEvento;
 import es.unileon.noghost.reservas.ValidadorAforo;
 import es.unileon.noghost.reservas.ValidadorTurno;
 import es.unileon.noghost.usuarios.Cliente;
@@ -45,6 +48,7 @@ class ControladorReservasTest {
     private Empleado eva;
     private Servicio corte;
     private List<Cita> almacenCitas;
+    private List<EventoCita> eventosPublicados;
     private boolean simularConflictoUltimoMomento;
     private ControladorReservas controlador;
 
@@ -56,6 +60,7 @@ class ControladorReservasTest {
                 true, null, EstadoCuenta.ACTIVA, LocalDate.of(2026, 12, 1));
         corte = new Servicio(1L, "Corte de pelo", 30, new BigDecimal("15.00"), true);
         almacenCitas = new ArrayList<>();
+        eventosPublicados = new ArrayList<>();
         simularConflictoUltimoMomento = false;
 
         FuenteDisponibilidad fuente = new FuenteDisponibilidad() {
@@ -91,6 +96,9 @@ class ControladorReservasTest {
         ValidadorTurno cadena = new ValidadorTurno(disponibilidad);
         cadena.enlazar(new ValidadorAforo(disponibilidad));
 
+        PublicadorEventos publicador = new PublicadorEventos();
+        publicador.suscribir(eventosPublicados::add);
+
         controlador = new ControladorReservas(
                 disponibilidad,
                 cadena,
@@ -107,6 +115,7 @@ class ControladorReservasTest {
                 cl -> almacenCitas.stream()
                         .filter(c -> c.getCliente().getId().equals(cl.getId()))
                         .toList(),
+                publicador,
                 RELOJ_FIJO);
     }
 
@@ -152,5 +161,28 @@ class ControladorReservasTest {
         simularConflictoUltimoMomento = true;
         assertThrows(ReglaNegocioException.class, controlador::confirmarReserva);
         assertTrue(almacenCitas.isEmpty());
+        assertTrue(eventosPublicados.isEmpty());
+    }
+
+    @Test
+    void publicaEventoCreadaYDetectaAvisoDeMenosDe24Horas() {
+        controlador.iniciarReserva(carlos, Canal.ESCRITORIO);
+        controlador.seleccionarServicio(corte.id());
+
+        List<FranjaHoraria> huecosHoy = controlador.seleccionarDia(LocalDate.of(2026, 12, 26), eva.getId());
+        assertTrue(controlador.faltaMenosDe24Horas(huecosHoy.getFirst()));
+
+        List<FranjaHoraria> huecosLunes = controlador.seleccionarDia(LUNES_FUTURO, eva.getId());
+        assertFalse(controlador.faltaMenosDe24Horas(huecosLunes.getFirst()));
+
+        controlador.seleccionarHora(huecosLunes.getFirst());
+        Cita creada = controlador.confirmarReserva();
+
+        assertEquals(1, eventosPublicados.size());
+        EventoCita evento = eventosPublicados.getFirst();
+        assertEquals(TipoEvento.CREADA, evento.tipo());
+        assertEquals(creada.getId(), evento.idCita());
+        assertEquals(carlos, evento.destinatario());
+        assertFalse(evento.porLocal());
     }
 }
