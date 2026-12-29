@@ -1,7 +1,9 @@
 package es.unileon.noghost.mensajeria;
 
+import es.unileon.noghost.comunes.PersistenciaException;
 import es.unileon.noghost.persistencia.CitaDAO;
 import es.unileon.noghost.persistencia.NotificacionDAO;
+import es.unileon.noghost.persistencia.TelegramVinculacionDAO;
 import es.unileon.noghost.reservas.Cita;
 import es.unileon.noghost.reservas.EventoCita;
 import es.unileon.noghost.reservas.ObservadorCita;
@@ -51,15 +53,26 @@ public class AvisadorCliente implements ObservadorCita {
     }
 
     /**
-     * El de la app: el panel en la BD y Telegram a través de la cola de salida, que vacía el bot.
-     * Hasta que exista la vinculación con Telegram (RF-18), nadie tiene chat.
+     * El de la app: el panel en la BD y Telegram a través de la cola de salida, resolviendo el
+     * chat vinculado de cada cliente (RF-18).
      */
     public static AvisadorCliente porDefecto() {
         NotificacionDAO notificaciones = new NotificacionDAO();
         CitaDAO citas = new CitaDAO();
+        TelegramVinculacionDAO vinculaciones = new TelegramVinculacionDAO();
         Clock reloj = Clock.systemDefaultZone();
+        BuscadorChat buscador = cliente -> {
+            if (cliente == null || cliente.getId() == null) {
+                return Optional.empty();
+            }
+            try {
+                return vinculaciones.buscarChatPorCliente(cliente.getId());
+            } catch (PersistenciaException e) {
+                return Optional.empty();
+            }
+        };
         return new AvisadorCliente(notificaciones, new ColaSalida(notificaciones, reloj),
-                SIN_CHATS, citas::buscar, reloj);
+                buscador, citas::buscar, reloj);
     }
 
     /**
