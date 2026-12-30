@@ -25,6 +25,7 @@ public class DespachadorBot {
             "Ahora mismo no puedo completar esa acción. Inténtalo de nuevo en unos momentos.";
 
     private final Map<String, Comando> comandos = new LinkedHashMap<>();
+    private Comando manejadorTextoLibre;
 
     /** Registra un comando asociado a una orden (por ejemplo {@code /login} o {@code /reservar}). */
     public DespachadorBot registrar(String orden, Comando comando) {
@@ -37,6 +38,16 @@ public class DespachadorBot {
     }
 
     /**
+     * Registra un manejador para respuestas de texto sin barra {@code /} dentro de flujos
+     * conversacionales paso a paso (como {@code /reservar} o {@code /cancelar}). Si devuelve
+     * {@code null} o vacío, el despachador responde con el mensaje de ayuda.
+     */
+    public DespachadorBot registrarManejadorTextoLibre(Comando manejador) {
+        this.manejadorTextoLibre = manejador;
+        return this;
+    }
+
+    /**
      * Procesa un mensaje entrante eligiendo el comando registrado y devolviendo siempre una
      * respuesta segura para el usuario.
      */
@@ -45,7 +56,9 @@ public class DespachadorBot {
             throw new IllegalArgumentException("El identificador del chat es obligatorio.");
         }
         MensajeEntrada entrada = MensajeEntrada.parsear(chatId, texto);
-        Comando comando = comandos.get(entrada.orden());
+        Comando comando = entrada.orden().isEmpty()
+                ? manejadorTextoLibre
+                : comandos.get(entrada.orden());
         if (comando == null) {
             return mensajeAyuda();
         }
