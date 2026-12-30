@@ -29,7 +29,9 @@
         <!-- Versiones de dependencias (fijadas) -->
         <junit.version>5.11.4</junit.version>
         <mariadb.version>3.5.1</mariadb.version>
+        <bcrypt.version>0.10.2</bcrypt.version>
         <javafx.version>21.0.6</javafx.version>
+        <archunit.version>1.4.1</archunit.version>
 
         <!-- Versiones de plugins (fijadas) -->
         <maven-clean-plugin.version>3.4.0</maven-clean-plugin.version>
@@ -65,6 +67,12 @@
                 </exclusions>
             </dependency>
             <dependency>
+                <!-- Cifrado de contraseñas con bcrypt (RNF-04) -->
+                <groupId>at.favre.lib</groupId>
+                <artifactId>bcrypt</artifactId>
+                <version>${bcrypt.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>org.openjfx</groupId>
                 <artifactId>javafx-controls</artifactId>
                 <version>${javafx.version}</version>
@@ -80,6 +88,11 @@
                 <version>${junit.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit-junit5</artifactId>
+                <version>${archunit.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

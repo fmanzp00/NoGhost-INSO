@@ -8,7 +8,6 @@ import es.unileon.noghost.comunes.PersistenciaException;
 import es.unileon.noghost.negocio.Servicio;
 import es.unileon.noghost.persistencia.ServicioDAO;
 import java.math.BigDecimal;
-import java.sql.SQLException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -29,12 +28,12 @@ class ControladorNegocioTest {
     }
 
     @Test
-    void envuelveLaSQLExceptionEnPersistenciaExceptionConSuCausa() {
-        SQLException causa = new SQLException("Connection refused");
+    void dejaPasarLaPersistenciaExceptionDelDAO() {
+        PersistenciaException fallo = new PersistenciaException("Base de datos no disponible");
         ServicioDAO dao = new ServicioDAO() {
             @Override
-            public List<Servicio> listarActivos() throws SQLException {
-                throw causa;
+            public List<Servicio> listarActivos() {
+                throw fallo;
             }
         };
         ControladorNegocio controlador = new ControladorNegocio(dao);
@@ -42,6 +41,6 @@ class ControladorNegocioTest {
         PersistenciaException error =
                 assertThrows(PersistenciaException.class, controlador::listarServiciosActivos);
 
-        assertSame(causa, error.getCause());
+        assertSame(fallo, error);
     }
 }
