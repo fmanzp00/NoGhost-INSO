@@ -127,4 +127,12 @@ class ControladorNegocioTest {
         assertSame(dao.fallo,
                 assertThrows(PersistenciaException.class, controlador::abrirCatalogo));
     }
+
+    @Test
+    void dejaPasarLaPersistenciaExceptionDelDAO() {
+        dao.fallo = new PersistenciaException("Base de datos no disponible");
+
+        assertSame(dao.fallo,
+                assertThrows(PersistenciaException.class, controlador::listarServiciosActivos));
+    }
 }

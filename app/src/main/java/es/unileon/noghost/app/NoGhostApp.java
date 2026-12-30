@@ -1,11 +1,11 @@
 package es.unileon.noghost.app;
 
 import es.unileon.noghost.app.vista.ManejadorErrores;
-import java.io.IOException;
+import es.unileon.noghost.app.vista.Navegacion;
+import es.unileon.noghost.comunes.ConfiguracionLog;
+import es.unileon.noghost.mensajeria.AvisadorCliente;
+import es.unileon.noghost.reservas.PublicadorEventos;
 import javafx.application.Application;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 /**
@@ -15,14 +15,24 @@ import javafx.stage.Stage;
  */
 public class NoGhostApp extends Application {
 
+    /**
+     * Lo llama JavaFX antes de {@link #start(Stage)}: prepara el log en consola y fichero, y
+     * suscribe los avisos al cliente a los cambios de cita (RF-22, Observer).
+     */
     @Override
-    public void start(Stage ventana) throws IOException {
-        ManejadorErrores.instalar();
-        FXMLLoader cargador = new FXMLLoader(NoGhostApp.class.getResource("vista/principal.fxml"));
-        Parent raiz = cargador.load();
+    public void init() {
+        ConfiguracionLog.iniciar("app");
+        PublicadorEventos.getInstancia().suscribir(AvisadorCliente.porDefecto());
+    }
 
-        ventana.setTitle("NoGhost");
-        ventana.setScene(new Scene(raiz, 1280, 720));
+    /**
+     * Lo primero que se ve es la pantalla de inicio de sesión (RF-01). Antes instala el manejador
+     * global de errores, para que las excepciones no capturadas se avisen sin mostrar trazas.
+     */
+    @Override
+    public void start(Stage ventana) {
+        ManejadorErrores.instalar();
+        new Navegacion(ventana).mostrarLogin();
         ventana.show();
     }
 

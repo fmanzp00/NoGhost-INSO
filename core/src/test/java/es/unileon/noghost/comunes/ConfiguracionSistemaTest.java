@@ -1,7 +1,8 @@
-package es.unileon.noghost.config;
+package es.unileon.noghost.comunes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -11,11 +12,16 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-class ConfiguracionTest {
+class ConfiguracionSistemaTest {
+
+    @Test
+    void esSingletonGetInstanciaDevuelveSiempreLaMisma() {
+        assertSame(ConfiguracionSistema.getInstancia(), ConfiguracionSistema.getInstancia());
+    }
 
     @Test
     void parseaClavesIgnorandoComentariosYComillas() {
-        Map<String, String> valores = Configuracion.parsear(List.of(
+        Map<String, String> valores = ConfiguracionSistema.parsear(List.of(
                 "# comentario",
                 "",
                 "DB_HOST=localhost",
@@ -33,7 +39,7 @@ class ConfiguracionTest {
 
     @Test
     void elEntornoTienePrioridadSobreElFichero() {
-        Configuracion config = new Configuracion(
+        ConfiguracionSistema config = new ConfiguracionSistema(
                 Map.of("DB_HOST", "db"),
                 Map.of("DB_HOST", "localhost", "DB_NAME", "noghost"));
 
@@ -43,7 +49,7 @@ class ConfiguracionTest {
 
     @Test
     void valorVacioCuentaComoNoDefinido() {
-        Configuracion config = new Configuracion(
+        ConfiguracionSistema config = new ConfiguracionSistema(
                 Map.of("PAYMENT_MODE", ""),
                 Map.of("TELEGRAM_BOT_TOKEN", ""));
 
@@ -57,9 +63,9 @@ class ConfiguracionTest {
         Path env = Files.writeString(raiz.resolve(".env"), "DB_NAME=pruebas\n");
         Path subcarpeta = Files.createDirectories(raiz.resolve("app"));
 
-        Path encontrado = Configuracion.buscarFicheroEnv(subcarpeta);
+        Path encontrado = ConfiguracionSistema.buscarFicheroEnv(subcarpeta);
 
         assertEquals(env, encontrado);
-        assertEquals("pruebas", Configuracion.leerFichero(encontrado).get("DB_NAME"));
+        assertEquals("pruebas", ConfiguracionSistema.leerFichero(encontrado).get("DB_NAME"));
     }
 }
