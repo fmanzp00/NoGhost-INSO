@@ -1,6 +1,5 @@
 package es.unileon.noghost.control;
 
-import es.unileon.noghost.comunes.PersistenciaException;
 import es.unileon.noghost.negocio.Servicio;
 import es.unileon.noghost.persistencia.ServicioDAO;
 import java.util.List;
@@ -28,19 +27,9 @@ public class ControladorNegocio {
     /**
      * Servicios activos del catálogo.
      *
-     * @throws PersistenciaException si no se puede consultar la base de datos
+     * @throws es.unileon.noghost.comunes.PersistenciaException si no se puede consultar la base de datos
      */
     public List<Servicio> listarServiciosActivos() {
-        // TODO: este try sobra cuando ServicioDAO herede del DAOBase de Jonatan, que ya traduce los errores SQL.
-        try {
-            return servicioDAO.listarActivos();
-        } catch (RuntimeException e) {
-            throw e;
-        } catch (Exception e) {
-            // La única excepción comprobada de listarActivos es SQLException; se captura como
-            // Exception porque el controlador no debe depender de java.sql.
-            throw new PersistenciaException(
-                    "No se pudieron listar los servicios activos de " + servicioDAO.destino(), e);
-        }
+        return servicioDAO.listarActivos();
     }
 }
