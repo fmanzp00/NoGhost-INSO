@@ -57,6 +57,23 @@ public abstract class Usuario {
         this.correoVerificado = true;
     }
 
+    /**
+     * RF-11: el administrador corrige los datos de contacto. Si el correo cambia, el nuevo
+     * queda sin verificar.
+     *
+     * @param correo puede ser {@code null} (cliente sin correo)
+     */
+    public void actualizarDatos(String nombre, String apellidos, String telefono,
+            String correo) {
+        this.nombre = requerido(nombre, "nombre");
+        this.apellidos = apellidos == null ? "" : apellidos;
+        this.telefono = requerido(telefono, "teléfono");
+        if (!Objects.equals(this.correo, correo)) {
+            this.correo = correo;
+            this.correoVerificado = false;
+        }
+    }
+
     /** Cambia el correo; el nuevo queda sin verificar. */
     protected void cambiarCorreo(String nuevo) {
         this.correo = requerido(nuevo, "correo");

@@ -19,6 +19,7 @@ import es.unileon.noghost.usuarios.Rol;
 import es.unileon.noghost.usuarios.Usuario;
 import java.sql.PreparedStatement;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -103,6 +104,33 @@ class UsuarioDAOTest {
         leido.setEstado(EstadoCuenta.INACTIVA);
         dao.guardar(leido);
         assertFalse(dao.buscarPorTelefono(TELEFONO_PRUEBA).orElseThrow().estaActiva());
+    }
+
+    @Test
+    void listarFiltraPorNombreTelefonoOCorreoYSinTextoDevuelveTodos() {
+        List<Usuario> todos = dao.listar("");
+        List<Usuario> porCorreo = dao.listar("empleado@noghost");
+        List<Usuario> porTelefono = dao.listar("600000003");
+
+        assertTrue(todos.size() >= 3);
+        assertEquals(1, porCorreo.size());
+        assertInstanceOf(Empleado.class, porCorreo.get(0));
+        assertTrue(porTelefono.stream().allMatch(u -> u.getTelefono().contains("600000003")));
+        assertTrue(dao.listar("no-hay-nadie-asi").isEmpty());
+    }
+
+    @Test
+    void cuentaLosAdministradoresActivos() {
+        int antes = dao.contarAdministradoresActivos();
+        Administrador otro = new Administrador(null, "Prueba", "Admin", TELEFONO_PRUEBA, null,
+                false, null, EstadoCuenta.ACTIVA, LocalDate.now());
+        dao.guardar(otro);
+
+        assertTrue(antes >= 1, "El de los datos de prueba");
+        assertEquals(antes + 1, dao.contarAdministradoresActivos());
+        otro.setEstado(EstadoCuenta.INACTIVA);
+        dao.guardar(otro);
+        assertEquals(antes, dao.contarAdministradoresActivos());
     }
 
     /** Solo para limpiar lo que crea el test (UsuarioDAO aún no tiene borrado). */

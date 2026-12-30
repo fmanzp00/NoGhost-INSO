@@ -15,7 +15,9 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -45,6 +47,12 @@ public class UsuarioDAO extends DAOBase {
             "UPDATE usuario SET rol = ?, nombre = ?, apellidos = ?, telefono = ?, correo = ?, "
             + "correo_verificado = ?, hash_clave = ?, estado = ?, fecha_alta = ?, "
             + "canal_alta = ?, avisos_huecos = ? WHERE id = ?";
+    private static final String SQL_LISTAR =
+            "SELECT " + COLUMNAS + " FROM usuario WHERE ? = '' OR nombre LIKE ? "
+            + "OR apellidos LIKE ? OR telefono LIKE ? OR correo LIKE ? "
+            + "ORDER BY estado = 'BAJA', apellidos, nombre, id";
+    private static final String SQL_ADMINISTRADORES_ACTIVOS =
+            "SELECT COUNT(*) FROM usuario WHERE rol = 'ADMINISTRADOR' AND estado = 'ACTIVA'";
     private static final String SQL_PERMISOS =
             "SELECT permiso FROM rol_permiso WHERE rol = ? ORDER BY permiso";
 
@@ -90,6 +98,42 @@ public class UsuarioDAO extends DAOBase {
                 }
             });
         }
+    }
+
+    /**
+     * RF-11: todos los usuarios cuyo nombre, apellidos, teléfono o correo contienen el texto
+     * (sin texto, todos). Las bajas salen al final.
+     */
+    public List<Usuario> listar(String texto) {
+        String filtro = texto == null ? "" : texto.strip();
+        String patron = "%" + filtro + "%";
+        return ejecutar("listar los usuarios", conexion -> {
+            List<Usuario> usuarios = new ArrayList<>();
+            try (PreparedStatement sentencia = conexion.prepareStatement(SQL_LISTAR)) {
+                sentencia.setString(1, filtro);
+                for (int i = 2; i <= 5; i++) {
+                    sentencia.setString(i, patron);
+                }
+                try (ResultSet filas = sentencia.executeQuery()) {
+                    while (filas.next()) {
+                        usuarios.add(leer(filas));
+                    }
+                }
+            }
+            return usuarios;
+        });
+    }
+
+    /** RF-11: cuántos administradores con la cuenta activa hay. */
+    public int contarAdministradoresActivos() {
+        return ejecutar("contar los administradores activos", conexion -> {
+            try (PreparedStatement sentencia =
+                            conexion.prepareStatement(SQL_ADMINISTRADORES_ACTIVOS);
+                    ResultSet fila = sentencia.executeQuery()) {
+                fila.next();
+                return fila.getInt(1);
+            }
+        });
     }
 
     /** Códigos de los permisos del rol (tabla {@code rol_permiso}), en orden alfabético. */
