@@ -35,10 +35,8 @@ class ArquitecturaAppTest {
 
     @Test
     void losControladoresDeVistaNoUsanDaoDirectamente() {
-        // TODO(PT0.F #3): retirar la excepción de ServiciosControlador cuando se fusione la PR #3.
         noClasses()
                 .that().resideInAPackage("es.unileon.noghost.app..")
-                .and().haveNameNotMatching(".*\\.ServiciosControlador(\\$.*)?")
                 .should().dependOnClassesThat()
                 .resideInAPackage("..persistencia..")
                 .orShould().dependOnClassesThat()
