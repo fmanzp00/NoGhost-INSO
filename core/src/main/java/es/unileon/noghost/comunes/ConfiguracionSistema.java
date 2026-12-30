@@ -1,4 +1,4 @@
-package es.unileon.noghost.config;
+package es.unileon.noghost.comunes;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -10,13 +10,18 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Lee la configuración de NoGhost (base de datos, token del bot, PAYMENT_MODE...).
+ * Configuración de NoGhost: base de datos, token del bot, PAYMENT_MODE, carpeta del log...
+ *
+ * <p><b>Patrón Singleton.</b> Toda la aplicación (y el bot) comparte una única configuración,
+ * que se lee una sola vez y se obtiene con {@link #getInstancia()}. El constructor no es
+ * público: fuera de este paquete nadie puede crear otra.
  *
  * <p>Orden de prioridad: primero las variables de entorno (así funciona en Docker, donde
  * docker compose las inyecta) y, si no están, el fichero {@code .env} del proyecto (así
- * funciona en el equipo de cada uno al lanzar la app con Maven o desde el IDE).
+ * funciona en el equipo de cada uno al lanzar la app con Maven o desde el IDE). Ninguna
+ * contraseña está escrita en el código.
  */
-public final class Configuracion {
+public final class ConfiguracionSistema {
 
     /** Nombre del fichero de configuración local (no versionado). */
     public static final String FICHERO_ENV = ".env";
@@ -24,25 +29,35 @@ public final class Configuracion {
     /** Cuántas carpetas hacia arriba se busca el .env (p. ej. desde app/ hasta la raíz). */
     private static final int NIVELES_BUSQUEDA = 3;
 
+    /** La única instancia. Se crea la primera vez que alguien la pide. */
+    private static ConfiguracionSistema instancia;
+
     private final Map<String, String> entorno;
     private final Map<String, String> fichero;
 
-    Configuracion(Map<String, String> entorno, Map<String, String> fichero) {
+    /**
+     * Solo lo usan {@link #getInstancia()} y los tests de este paquete, que así prueban
+     * valores concretos sin tocar la instancia única.
+     */
+    ConfiguracionSistema(Map<String, String> entorno, Map<String, String> fichero) {
         this.entorno = Map.copyOf(entorno);
         this.fichero = Map.copyOf(fichero);
     }
 
     /**
-     * Carga la configuración a partir de las variables de entorno y del primer {@code .env}
-     * que encuentre en la carpeta actual o en las superiores.
+     * La configuración única. La primera llamada lee las variables de entorno y el primer
+     * {@code .env} que encuentre en la carpeta actual o en las superiores.
      */
-    public static Configuracion cargar() {
-        Map<String, String> valoresFichero = Map.of();
-        Path env = buscarFicheroEnv(Path.of("").toAbsolutePath());
-        if (env != null) {
-            valoresFichero = leerFichero(env);
+    public static synchronized ConfiguracionSistema getInstancia() {
+        if (instancia == null) {
+            Map<String, String> valoresFichero = Map.of();
+            Path env = buscarFicheroEnv(Path.of("").toAbsolutePath());
+            if (env != null) {
+                valoresFichero = leerFichero(env);
+            }
+            instancia = new ConfiguracionSistema(System.getenv(), valoresFichero);
         }
-        return new Configuracion(System.getenv(), valoresFichero);
+        return instancia;
     }
 
     /**

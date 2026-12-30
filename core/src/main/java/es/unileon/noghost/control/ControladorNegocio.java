@@ -15,7 +15,7 @@ import java.util.logging.Logger;
  * Controlador GRASP del catálogo de servicios (CU-08): las vistas piden aquí y no usan el DAO
  * (MVC).
  *
- * <p>Hasta que exista ServicioAuditoria, los cambios del catálogo solo quedan en el log.
+ * <p>Los cambios del catálogo todavía no se auditan: solo quedan en el log.
  */
 public class ControladorNegocio {
 

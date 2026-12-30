@@ -44,6 +44,6 @@ public record MensajeError(Tipo tipo, String titulo, String texto) {
         }
         return new MensajeError(Tipo.ERROR, "Error inesperado",
                 "Ha ocurrido un error inesperado. "
-                + "El detalle se ha guardado en logs/noghost-app.log.");
+                + "El detalle se ha guardado en el log de la aplicación.");
     }
 }

@@ -1,12 +1,7 @@
 package es.unileon.noghost.app.vista;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.logging.FileHandler;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.logging.SimpleFormatter;
 import javafx.application.Platform;
 
 /**
@@ -16,27 +11,16 @@ import javafx.application.Platform;
 public final class ManejadorErrores {
 
     private static final Logger LOG = Logger.getLogger("es.unileon.noghost");
-    private static final String FICHERO_LOG = "logs/noghost-app.log";
 
     private static boolean instalado;
-    private static FileHandler ficheroLog;
 
     private ManejadorErrores() {
     }
 
-    /** Abre el fichero de log y recoge las excepciones no capturadas. Solo actúa una vez. */
+    /** Recoge las excepciones no capturadas. Solo actúa una vez. */
     public static synchronized void instalar() {
         if (instalado) {
             return;
-        }
-        try {
-            Files.createDirectories(Path.of(FICHERO_LOG).getParent());
-            ficheroLog = new FileHandler(FICHERO_LOG, true);
-            ficheroLog.setEncoding("UTF-8");
-            ficheroLog.setFormatter(new SimpleFormatter());
-            LOG.addHandler(ficheroLog);
-        } catch (IOException | SecurityException e) {
-            LOG.log(Level.WARNING, "No se pudo crear el fichero de log " + FICHERO_LOG, e);
         }
         Thread.setDefaultUncaughtExceptionHandler((hilo, e) -> mostrar(e));
         instalado = true;

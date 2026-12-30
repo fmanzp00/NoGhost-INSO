@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Reserva para un cliente que acude al local o llama (RF-42, CU-42). Se abre como ventana modal. -->
+<VBox fx:id="raiz" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="es.unileon.noghost.app.vista.VistaReservaPresencial" spacing="10">
+    <padding>
+        <Insets top="20" right="24" bottom="20" left="24"/>
+    </padding>
+
+    <Label text="Nueva reserva en el local" style="-fx-font-size: 20px; -fx-font-weight: bold;"/>
+
+    <fx:define>
+        <ToggleGroup fx:id="grupoCanal"/>
+    </fx:define>
+    <HBox spacing="16" alignment="CENTER_LEFT">
+        <Label text="El cliente:"/>
+        <RadioButton fx:id="opcionPresencial" text="está en el local" toggleGroup="$grupoCanal"
+                     selected="true"/>
+        <RadioButton fx:id="opcionTelefono" text="ha llamado por teléfono"
+                     toggleGroup="$grupoCanal"/>
+    </HBox>
+
+    <HBox spacing="8" alignment="CENTER_LEFT">
+        <Label text="Teléfono" labelFor="$campoTelefono" minWidth="70"/>
+        <TextField fx:id="campoTelefono" promptText="611 222 333" onAction="#buscar"
+                   HBox.hgrow="ALWAYS"/>
+        <Button fx:id="botonBuscar" text="Buscar" onAction="#buscar"/>
+    </HBox>
+
+    <Label fx:id="etiquetaCliente" wrapText="true" style="-fx-font-weight: bold;"/>
+
+    <!-- CU-42 3a: cliente nuevo -->
+    <VBox fx:id="panelAlta" spacing="8"
+          style="-fx-border-color: #dadce0; -fx-border-radius: 4; -fx-padding: 10;">
+        <Label text="No hay ningún cliente con ese teléfono. Dalo de alta:"/>
+        <GridPane hgap="10" vgap="6">
+            <columnConstraints>
+                <ColumnConstraints minWidth="80"/>
+                <ColumnConstraints hgrow="ALWAYS"/>
+            </columnConstraints>
+            <Label text="Nombre" labelFor="$campoNombre" GridPane.rowIndex="0"/>
+            <TextField fx:id="campoNombre" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+            <Label text="Apellidos" labelFor="$campoApellidos" GridPane.rowIndex="1"/>
+            <TextField fx:id="campoApellidos" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+        </GridPane>
+        <Label wrapText="true" style="-fx-text-fill: #555555; -fx-font-size: 11px;"
+               text="Léele al cliente: «Guardamos tu nombre y tu teléfono para gestionar tus citas y avisarte de cambios. Si faltas a una cita sin avisar, queda anotado; con 3 faltas no podrás reservar. Puedes pedir que borremos tus datos cuando quieras.»"/>
+        <CheckBox fx:id="casillaConsentimiento" wrapText="true"
+                  text="El cliente ha escuchado las condiciones de privacidad y las acepta"/>
+        <HBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="botonAlta" text="Dar de alta" onAction="#darDeAlta"/>
+        </HBox>
+    </VBox>
+
+    <Separator/>
+
+    <!-- CU-42 pasos 5-7 -->
+    <GridPane fx:id="panelReserva" hgap="10" vgap="8">
+        <columnConstraints>
+            <ColumnConstraints minWidth="80"/>
+            <ColumnConstraints hgrow="ALWAYS"/>
+        </columnConstraints>
+        <Label text="Servicio" labelFor="$comboServicio" GridPane.rowIndex="0"/>
+        <ComboBox fx:id="comboServicio" maxWidth="Infinity"
+                  GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+        <Label text="Profesional" labelFor="$comboProfesional" GridPane.rowIndex="1"/>
+        <ComboBox fx:id="comboProfesional" maxWidth="Infinity"
+                  GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+        <Label text="Fecha" labelFor="$selectorFecha" GridPane.rowIndex="2"/>
+        <HBox spacing="8" GridPane.rowIndex="2" GridPane.columnIndex="1">
+            <DatePicker fx:id="selectorFecha" HBox.hgrow="ALWAYS"/>
+            <Button fx:id="botonHoras" text="Ver horas libres" onAction="#verHoras"/>
+        </HBox>
+        <Label text="Hora" labelFor="$listaHuecos" GridPane.rowIndex="3"/>
+        <ListView fx:id="listaHuecos" prefHeight="130"
+                  GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+    </GridPane>
+
+    <Label fx:id="etiquetaResumen" wrapText="true"/>
+    <Label fx:id="etiquetaError" wrapText="true" maxWidth="Infinity"
+           style="-fx-text-fill: #b3261e;"/>
+
+    <HBox spacing="10">
+        <Button text="Cancelar" cancelButton="true" onAction="#cancelar"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="botonConfirmar" text="Confirmar reserva" onAction="#confirmar"/>
+    </HBox>
+</VBox>

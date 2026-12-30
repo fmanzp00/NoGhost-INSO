@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Alta de un cliente nuevo (RF-06, CU-06). Después se muestran las condiciones (CU-41). -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="es.unileon.noghost.app.vista.VistaRegistro" spacing="12">
+    <padding>
+        <Insets top="24" right="32" bottom="24" left="32"/>
+    </padding>
+
+    <Label text="Crea tu cuenta" style="-fx-font-size: 22px; -fx-font-weight: bold;"/>
+    <Label text="Con tu cuenta podrás reservar y consultar tus citas." wrapText="true"
+           style="-fx-text-fill: #555555;"/>
+
+    <GridPane hgap="12" vgap="8">
+        <columnConstraints>
+            <ColumnConstraints minWidth="150"/>
+            <ColumnConstraints hgrow="ALWAYS"/>
+        </columnConstraints>
+
+        <Label text="Nombre" labelFor="$campoNombre" GridPane.rowIndex="0"/>
+        <TextField fx:id="campoNombre" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+        <Label text="Apellidos" labelFor="$campoApellidos" GridPane.rowIndex="1"/>
+        <TextField fx:id="campoApellidos" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+        <Label text="Teléfono" labelFor="$campoTelefono" GridPane.rowIndex="2"/>
+        <TextField fx:id="campoTelefono" promptText="611 222 333"
+                   GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+        <Label text="Correo" labelFor="$campoCorreo" GridPane.rowIndex="3"/>
+        <TextField fx:id="campoCorreo" promptText="tu@correo.es"
+                   GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+        <Label text="Contraseña" labelFor="$campoClave" GridPane.rowIndex="4"/>
+        <PasswordField fx:id="campoClave" promptText="8 o más caracteres, con letras y números"
+                       GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+
+        <Label text="Repite la contraseña" labelFor="$campoRepeticion" GridPane.rowIndex="5"/>
+        <PasswordField fx:id="campoRepeticion" onAction="#continuar"
+                       GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+    </GridPane>
+
+    <Label text="Si ya te dieron de alta en el local, usa el mismo teléfono, nombre y apellidos: tu cuenta conservará tus citas. El correo quedará pendiente de verificar: podrás hacerlo más adelante desde tu perfil."
+           wrapText="true" style="-fx-text-fill: #555555; -fx-font-size: 11px;"/>
+
+    <Label fx:id="etiquetaError" wrapText="true" maxWidth="Infinity"
+           style="-fx-text-fill: #b3261e;"/>
+
+    <HBox spacing="10">
+        <Button text="Volver" onAction="#volver"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="botonContinuar" text="Continuar" defaultButton="true"
+                onAction="#continuar"/>
+    </HBox>
+</VBox>
