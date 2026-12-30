@@ -117,6 +117,20 @@ public class Navegacion {
         dialogo.show();
     }
 
+    /** RF-11, CU-11: gestión de usuarios y roles, solo para administradores. */
+    public void abrirUsuarios() {
+        FXMLLoader cargador = cargador("usuarios.fxml");
+        Parent raiz = cargar(cargador);
+        Stage dialogo = new Stage();
+        dialogo.initOwner(ventana);
+        dialogo.initModality(Modality.WINDOW_MODAL);
+        cargador.<VistaUsuarios>getController().setVentana(dialogo);
+
+        dialogo.setTitle("NoGhost · Usuarios");
+        dialogo.setScene(new Scene(raiz, 960, 600));
+        dialogo.show();
+    }
+
     private static String vistaInicialParaSesion() {
         SesionUsuario sesion = SesionUsuario.getInstancia();
         if (sesion.estaIniciada() && sesion.getUsuario() instanceof Cliente) {

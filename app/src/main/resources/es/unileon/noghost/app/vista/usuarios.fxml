@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Gestión de usuarios y roles (RF-11, CU-11). Solo la abre un administrador; se abre como ventana modal. -->
+<VBox fx:id="raiz" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="es.unileon.noghost.app.vista.VistaUsuarios" spacing="10">
+    <padding>
+        <Insets top="20" right="24" bottom="20" left="24"/>
+    </padding>
+
+    <Label text="Usuarios" style="-fx-font-size: 20px; -fx-font-weight: bold;"/>
+
+    <HBox spacing="20" VBox.vgrow="ALWAYS">
+        <!-- Lista con buscador -->
+        <VBox spacing="8" HBox.hgrow="ALWAYS">
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <TextField fx:id="campoBuscar" promptText="Buscar por nombre, teléfono o correo"
+                           onAction="#buscar" HBox.hgrow="ALWAYS"/>
+                <Button text="Buscar" onAction="#buscar"/>
+            </HBox>
+            <TableView fx:id="tablaUsuarios" VBox.vgrow="ALWAYS" prefWidth="560">
+                <columns>
+                    <TableColumn fx:id="columnaNombre" text="Nombre" prefWidth="170"/>
+                    <TableColumn fx:id="columnaTelefono" text="Teléfono" prefWidth="85"/>
+                    <TableColumn fx:id="columnaCorreo" text="Correo" prefWidth="150"/>
+                    <TableColumn fx:id="columnaRol" text="Rol" prefWidth="100"/>
+                    <TableColumn fx:id="columnaEstado" text="Estado" prefWidth="65"/>
+                </columns>
+            </TableView>
+            <Label fx:id="etiquetaTotal" style="-fx-text-fill: #5f6368;"/>
+        </VBox>
+
+        <!-- Formulario: nuevo o seleccionado -->
+        <VBox spacing="10" minWidth="300" maxWidth="320"
+              style="-fx-border-color: #dadce0; -fx-border-radius: 4; -fx-padding: 12;">
+            <Label fx:id="etiquetaFormulario" text="Nuevo usuario"
+                   style="-fx-font-weight: bold;"/>
+            <GridPane hgap="10" vgap="8">
+                <columnConstraints>
+                    <ColumnConstraints minWidth="70"/>
+                    <ColumnConstraints hgrow="ALWAYS"/>
+                </columnConstraints>
+                <Label text="Nombre" labelFor="$campoNombre" GridPane.rowIndex="0"/>
+                <TextField fx:id="campoNombre" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                <Label text="Apellidos" labelFor="$campoApellidos" GridPane.rowIndex="1"/>
+                <TextField fx:id="campoApellidos" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                <Label text="Teléfono" labelFor="$campoTelefono" GridPane.rowIndex="2"/>
+                <TextField fx:id="campoTelefono" promptText="611 222 333" GridPane.rowIndex="2"
+                           GridPane.columnIndex="1"/>
+                <Label text="Correo" labelFor="$campoCorreo" GridPane.rowIndex="3"/>
+                <TextField fx:id="campoCorreo" promptText="ana@correo.es" GridPane.rowIndex="3"
+                           GridPane.columnIndex="1"/>
+                <Label text="Rol" labelFor="$comboRol" GridPane.rowIndex="4"/>
+                <ComboBox fx:id="comboRol" maxWidth="Infinity" GridPane.rowIndex="4"
+                          GridPane.columnIndex="1"/>
+                <Label text="Estado" labelFor="$comboEstado" GridPane.rowIndex="5"/>
+                <ComboBox fx:id="comboEstado" maxWidth="Infinity" GridPane.rowIndex="5"
+                          GridPane.columnIndex="1"/>
+            </GridPane>
+            <Label fx:id="etiquetaCorreo" wrapText="true" style="-fx-text-fill: #5f6368;"/>
+            <Label fx:id="etiquetaError" wrapText="true" style="-fx-text-fill: #c5221f;"/>
+            <Label fx:id="etiquetaInfo" wrapText="true"
+                   style="-fx-text-fill: #137333; -fx-font-weight: bold;"/>
+            <Region VBox.vgrow="ALWAYS"/>
+            <HBox spacing="8">
+                <Button fx:id="botonNuevo" text="Nuevo" onAction="#nuevo"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="botonBaja" text="Dar de baja" onAction="#darDeBaja"/>
+                <Button fx:id="botonGuardar" text="Guardar" defaultButton="true"
+                        onAction="#guardar"/>
+            </HBox>
+        </VBox>
+    </HBox>
+</VBox>
