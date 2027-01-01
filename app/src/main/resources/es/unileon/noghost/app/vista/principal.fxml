@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+
+<TabPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+         tabClosingPolicy="UNAVAILABLE">
+    <tabs>
+        <Tab text="Agenda">
+            <content>
+                <fx:include source="agenda.fxml"/>
+            </content>
+        </Tab>
+        <Tab text="Catálogo de servicios">
+            <content>
+                <fx:include source="servicios.fxml"/>
+            </content>
+        </Tab>
+    </tabs>
+</TabPane>

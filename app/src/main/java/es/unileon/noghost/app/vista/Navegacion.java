@@ -21,8 +21,11 @@ import javafx.stage.Stage;
  */
 public class Navegacion {
 
-    /** Lo que se ve debajo de la barra de sesión al entrar como personal del local. */
-    static final String CONTENIDO_PRINCIPAL = "servicios.fxml";
+    /**
+     * Lo que se ve debajo de la barra de sesión al entrar como personal del local: las pestañas
+     * de la agenda (RF-33) y del catálogo de servicios (RF-08).
+     */
+    static final String CONTENIDO_PRINCIPAL = "principal.fxml";
     /** Lo que se ve debajo de la barra de sesión al entrar como cliente (RF-43). */
     static final String CONTENIDO_CLIENTE = "mis-citas.fxml";
 
@@ -96,7 +99,7 @@ public class Navegacion {
         cargador.<VistaPrincipal>getController().mostrar(this, contenido);
 
         ventana.setTitle("NoGhost");
-        ventana.setScene(new Scene(raiz, 1024, 680));
+        ventana.setScene(new Scene(raiz, 1280, 720));
         ventana.centerOnScreen();
     }
 
