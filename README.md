@@ -122,7 +122,7 @@ No necesitan la base de datos en marcha.
 
 ## Datos de prueba
 
-`db/init/90-datos-prueba.sql` carga 4 servicios: 3 activos (Corte de pelo, Tinte completo y Manicura) y 1 inactivo (Depilación de cejas), que no aparece en el catálogo. Los usuarios de prueba de los tres roles llegarán con RF-01 (inicio de sesión).
+`db/init/90-datos-prueba.sql` carga 4 servicios: 3 activos (Corte de pelo, Tinte completo y Manicura) y 1 inactivo (Depilación de cejas), que el catálogo muestra como «Inactivo» y no se ofrece para reservar. Los usuarios de prueba de los tres roles llegarán con RF-01 (inicio de sesión).
 
 ## Operaciones habituales
 
