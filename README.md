@@ -110,7 +110,7 @@ Las contraseñas se fijan la **primera vez** que arranca la base de datos; si la
    docker compose logs -f bot
    ```
 
-Si la base de datos no responde, la aplicación no se cierra: avisa y ofrece reintentar. El detalle técnico se guarda en `logs/noghost-app.log`.
+Si la base de datos no responde, la aplicación no se cierra: avisa y ofrece reintentar. El detalle técnico se guarda en `logs/noghost-app.0.log`.
 
 ## Tests
 

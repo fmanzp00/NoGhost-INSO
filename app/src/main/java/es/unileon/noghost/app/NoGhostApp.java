@@ -1,5 +1,6 @@
 package es.unileon.noghost.app;
 
+import es.unileon.noghost.app.vista.ManejadorErrores;
 import es.unileon.noghost.app.vista.Navegacion;
 import es.unileon.noghost.comunes.ConfiguracionLog;
 import es.unileon.noghost.mensajeria.AvisadorCliente;
@@ -24,9 +25,13 @@ public class NoGhostApp extends Application {
         PublicadorEventos.getInstancia().suscribir(AvisadorCliente.porDefecto());
     }
 
-    /** Lo primero que se ve es la pantalla de inicio de sesión (RF-01). */
+    /**
+     * Lo primero que se ve es la pantalla de inicio de sesión (RF-01). Antes instala el manejador
+     * global de errores, para que las excepciones no capturadas se avisen sin mostrar trazas.
+     */
     @Override
     public void start(Stage ventana) {
+        ManejadorErrores.instalar();
         new Navegacion(ventana).mostrarLogin();
         ventana.show();
     }
