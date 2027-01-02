@@ -72,6 +72,10 @@ public class CitaDAO extends DAOBase {
             "SELECT id_profesional, inicio, fin FROM cita "
             + "WHERE inicio < ? AND fin > ? "
             + "AND estado NOT IN ('Cancelada', 'Cancelada sin cargo') FOR UPDATE";
+    private static final String SQL_SOLAPADAS_EXCLUYENDO_FOR_UPDATE =
+            "SELECT id_profesional, inicio, fin FROM cita "
+            + "WHERE id <> ? AND inicio < ? AND fin > ? "
+            + "AND estado NOT IN ('Cancelada', 'Cancelada sin cargo') FOR UPDATE";
 
     private static final String SQL_INSERTAR = """
             INSERT INTO cita (
@@ -136,16 +140,41 @@ public class CitaDAO extends DAOBase {
         }
         ejecutar("actualizar una cita", conexion -> {
             try (PreparedStatement sentencia = conexion.prepareStatement(SQL_ACTUALIZAR)) {
-                sentencia.setLong(1, cita.getProfesional().getId());
-                sentencia.setTimestamp(2, Timestamp.valueOf(cita.getFranja().inicio()));
-                sentencia.setTimestamp(3, Timestamp.valueOf(cita.getFranja().fin()));
-                sentencia.setString(4, cita.getEstado().getNombre());
-                sentencia.setBoolean(5, cita.isAvisada24h());
-                sentencia.setBoolean(6, cita.isAvisada1h());
-                sentencia.setLong(7, cita.getId());
+                rellenarActualizacion(sentencia, cita);
                 return sentencia.executeUpdate();
             }
         });
+    }
+
+    /**
+     * Modifica profesional y franja de una cita existente en una única transacción, liberando
+     * el hueco antiguo y comprobando que el profesional y el aforo siguen disponibles en el nuevo
+     * (RF-35, RNF-07).
+     *
+     * @return {@code true} si la modificación se guardó; {@code false} si otro proceso ocupó el hueco
+     */
+    public boolean modificarSiHayAforo(Cita cita, int aforo) {
+        if (cita == null || cita.getId() == null) {
+            throw new IllegalArgumentException("La cita a modificar debe existir en la base de datos.");
+        }
+        if (aforo <= 0) {
+            return false;
+        }
+        return gestorTransacciones.enTransaccion(() -> ejecutar("modificar una cita comprobando el aforo", conexion -> {
+            bloquearCapacidad(conexion);
+            if (!quedanPuestosYProfesionalLibre(conexion, cita, aforo, cita.getId())) {
+                return false;
+            }
+            try (PreparedStatement sentencia = conexion.prepareStatement(SQL_ACTUALIZAR)) {
+                rellenarActualizacion(sentencia, cita);
+                return sentencia.executeUpdate() == 1;
+            } catch (SQLException e) {
+                if (e.getSQLState() != null && e.getSQLState().startsWith("23")) {
+                    return false;
+                }
+                throw e;
+            }
+        }));
     }
 
     public Optional<Cita> buscar(long id) {
@@ -213,12 +242,22 @@ public class CitaDAO extends DAOBase {
 
     private static boolean quedanPuestosYProfesionalLibre(Connection conexion, Cita nueva, int aforo)
             throws SQLException {
+        return quedanPuestosYProfesionalLibre(conexion, nueva, aforo, null);
+    }
+
+    private static boolean quedanPuestosYProfesionalLibre(
+            Connection conexion, Cita nueva, int aforo, Long idCitaExcluida) throws SQLException {
         FranjaHoraria franjaNueva = nueva.getFranja();
         long idProfesional = nueva.getProfesional().getId();
         List<FranjaHoraria> ocupadas = new ArrayList<>();
-        try (PreparedStatement consulta = conexion.prepareStatement(SQL_SOLAPADAS_FOR_UPDATE)) {
-            consulta.setTimestamp(1, Timestamp.valueOf(franjaNueva.fin()));
-            consulta.setTimestamp(2, Timestamp.valueOf(franjaNueva.inicio()));
+        String sql = idCitaExcluida == null ? SQL_SOLAPADAS_FOR_UPDATE : SQL_SOLAPADAS_EXCLUYENDO_FOR_UPDATE;
+        try (PreparedStatement consulta = conexion.prepareStatement(sql)) {
+            int indice = 1;
+            if (idCitaExcluida != null) {
+                consulta.setLong(indice++, idCitaExcluida);
+            }
+            consulta.setTimestamp(indice++, Timestamp.valueOf(franjaNueva.fin()));
+            consulta.setTimestamp(indice, Timestamp.valueOf(franjaNueva.inicio()));
             try (ResultSet filas = consulta.executeQuery()) {
                 while (filas.next()) {
                     if (filas.getLong("id_profesional") == idProfesional) {
@@ -231,6 +270,16 @@ public class CitaDAO extends DAOBase {
             }
         }
         return GestorDisponibilidad.cabeEnAforo(franjaNueva, ocupadas, aforo);
+    }
+
+    private static void rellenarActualizacion(PreparedStatement sentencia, Cita cita) throws SQLException {
+        sentencia.setLong(1, cita.getProfesional().getId());
+        sentencia.setTimestamp(2, Timestamp.valueOf(cita.getFranja().inicio()));
+        sentencia.setTimestamp(3, Timestamp.valueOf(cita.getFranja().fin()));
+        sentencia.setString(4, cita.getEstado().getNombre());
+        sentencia.setBoolean(5, cita.isAvisada24h());
+        sentencia.setBoolean(6, cita.isAvisada1h());
+        sentencia.setLong(7, cita.getId());
     }
 
     private static void rellenarInsercion(PreparedStatement sentencia, Cita cita) throws SQLException {
