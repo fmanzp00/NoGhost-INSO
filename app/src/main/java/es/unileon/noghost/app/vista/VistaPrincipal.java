@@ -29,7 +29,11 @@ public class VistaPrincipal {
     @FXML
     private Button botonReservaPresencial;
 
+    @FXML
+    private Button botonUsuarios;
+
     static final String PERMISO_RESERVA_LOCAL = "RESERVA_PRESENCIAL";
+    static final String PERMISO_USUARIOS = "USUARIO_GESTIONAR";
 
     private final ControladorAcceso controlador = new ControladorAcceso();
     private Navegacion navegacion;
@@ -46,6 +50,10 @@ public class VistaPrincipal {
         boolean reservaLocal = SesionUsuario.getInstancia().tienePermiso(PERMISO_RESERVA_LOCAL);
         botonReservaPresencial.setVisible(reservaLocal);
         botonReservaPresencial.setManaged(reservaLocal);
+        // RF-11: el botón solo es comodidad; quien protege de verdad es ProxyAdministracion.
+        boolean gestionaUsuarios = SesionUsuario.getInstancia().tienePermiso(PERMISO_USUARIOS);
+        botonUsuarios.setVisible(gestionaUsuarios);
+        botonUsuarios.setManaged(gestionaUsuarios);
         raiz.setCenter(contenido);
         boolean esCliente = usuario instanceof Cliente;
         botonAvisos.setVisible(esCliente);
@@ -59,6 +67,12 @@ public class VistaPrincipal {
     @FXML
     private void nuevaReservaPresencial() {
         navegacion.abrirReservaPresencial();
+    }
+
+    /** RF-11, CU-11: gestión de usuarios y roles. */
+    @FXML
+    private void abrirUsuarios() {
+        navegacion.abrirUsuarios();
     }
 
     @FXML
