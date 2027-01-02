@@ -106,6 +106,20 @@ public class Cita {
         this.estado = nuevoEstado;
     }
 
+    /** Visibilidad de paquete para que solo el estado Pendiente reprograme la cita (RF-35). */
+    void reprogramar(Empleado nuevoProfesional, FranjaHoraria nuevaFranja) {
+        if (nuevoProfesional == null) {
+            throw new IllegalArgumentException("El nuevo profesional de la cita es obligatorio.");
+        }
+        if (nuevaFranja == null) {
+            throw new IllegalArgumentException("La nueva franja horaria de la cita es obligatoria.");
+        }
+        this.profesional = nuevoProfesional;
+        this.franja = nuevaFranja;
+        this.avisada24h = false;
+        this.avisada1h = false;
+    }
+
     /** Delega la cancelación en el estado actual (patrón State). */
     public void cancelar() {
         estado.cancelar(this);
@@ -131,9 +145,19 @@ public class Cita {
         estado.cobrar(this);
     }
 
+    /** Delega la modificación de profesional y franja en el estado actual (patrón State, RF-35). */
+    public void modificar(Empleado nuevoProfesional, FranjaHoraria nuevaFranja) {
+        estado.modificar(this, nuevoProfesional, nuevaFranja);
+    }
+
     /** Indica si la cita se puede cancelar en su estado actual. */
     public boolean permiteCancelar() {
         return estado.permiteCancelar();
+    }
+
+    /** Indica si la cita se puede modificar en su estado actual. */
+    public boolean permiteModificar() {
+        return estado.permiteModificar();
     }
 
     /** Horas completas que faltan desde el instante actual del reloj hasta el inicio de la cita. */

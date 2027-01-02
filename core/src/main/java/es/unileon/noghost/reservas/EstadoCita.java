@@ -1,6 +1,8 @@
 package es.unileon.noghost.reservas;
 
+import es.unileon.noghost.comunes.FranjaHoraria;
 import es.unileon.noghost.comunes.ReglaNegocioException;
+import es.unileon.noghost.usuarios.Empleado;
 import java.util.Locale;
 
 /**
@@ -47,6 +49,12 @@ public abstract class EstadoCita {
                 "No se puede cobrar una cita en estado «" + getNombre() + "».");
     }
 
+    /** Modifica profesional y franja de la cita si el estado actual lo permite (RF-35). */
+    public void modificar(Cita cita, Empleado nuevoProfesional, FranjaHoraria nuevaFranja) {
+        throw new ReglaNegocioException(
+                "No se puede modificar una cita en estado «" + getNombre() + "».");
+    }
+
     /** Indica si la cita se puede cancelar desde este estado. */
     public boolean permiteCancelar() {
         return false;
@@ -54,6 +62,11 @@ public abstract class EstadoCita {
 
     /** Indica si la cita admite cobro desde este estado. */
     public boolean permiteCobrar() {
+        return false;
+    }
+
+    /** Indica si la cita se puede modificar desde este estado. */
+    public boolean permiteModificar() {
         return false;
     }
 

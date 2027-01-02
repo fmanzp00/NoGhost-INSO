@@ -1,5 +1,8 @@
 package es.unileon.noghost.reservas;
 
+import es.unileon.noghost.comunes.FranjaHoraria;
+import es.unileon.noghost.usuarios.Empleado;
+
 /** Estado inicial de toda cita confirmada (patrón State y Singleton, DCD Fig. 8). */
 public final class EstadoPendiente extends EstadoCita {
 
@@ -44,12 +47,22 @@ public final class EstadoPendiente extends EstadoCita {
     }
 
     @Override
+    public void modificar(Cita cita, Empleado nuevoProfesional, FranjaHoraria nuevaFranja) {
+        cita.reprogramar(nuevoProfesional, nuevaFranja);
+    }
+
+    @Override
     public boolean permiteCancelar() {
         return true;
     }
 
     @Override
     public boolean permiteCobrar() {
+        return true;
+    }
+
+    @Override
+    public boolean permiteModificar() {
         return true;
     }
 }
