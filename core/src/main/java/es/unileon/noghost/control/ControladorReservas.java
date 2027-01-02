@@ -5,6 +5,7 @@ import es.unileon.noghost.comunes.Dinero;
 import es.unileon.noghost.comunes.FranjaHoraria;
 import es.unileon.noghost.comunes.ReglaNegocioException;
 import es.unileon.noghost.negocio.Servicio;
+import es.unileon.noghost.persistencia.BloqueoDAO;
 import es.unileon.noghost.persistencia.CitaDAO;
 import es.unileon.noghost.persistencia.DisponibilidadDAO;
 import es.unileon.noghost.persistencia.ServicioDAO;
@@ -16,6 +17,7 @@ import es.unileon.noghost.reservas.ReservaBuilder;
 import es.unileon.noghost.reservas.TipoEvento;
 import es.unileon.noghost.reservas.ValidadorAforo;
 import es.unileon.noghost.reservas.ValidadorInasistencias;
+import es.unileon.noghost.reservas.ValidadorListaNegra;
 import es.unileon.noghost.reservas.ValidadorReserva;
 import es.unileon.noghost.reservas.ValidadorTurno;
 import es.unileon.noghost.usuarios.Cliente;
@@ -71,7 +73,8 @@ public class ControladorReservas {
             Clock reloj) {
         this(
                 new GestorDisponibilidad(disponibilidadDAO),
-                crearCadenaPorDefecto(new GestorDisponibilidad(disponibilidadDAO), citaDAO),
+                crearCadenaPorDefecto(
+                        new GestorDisponibilidad(disponibilidadDAO), citaDAO, new BloqueoDAO(), reloj),
                 () -> {
                     try {
                         return servicioDAO.listarActivos();
@@ -124,14 +127,20 @@ public class ControladorReservas {
         this.reloj = Objects.requireNonNull(reloj, "reloj");
     }
 
-    /** Inasistencias (RF-42) -> turno -> aforo. */
-    private static ValidadorReserva crearCadenaPorDefecto(GestorDisponibilidad disponibilidad,
-            CitaDAO citaDAO) {
+    /** Lista negra (RF-20) -> inasistencias (RF-42) -> turno -> aforo. */
+    private static ValidadorReserva crearCadenaPorDefecto(
+            GestorDisponibilidad disponibilidad,
+            CitaDAO citaDAO,
+            BloqueoDAO bloqueoDAO,
+            Clock reloj) {
+        ValidadorListaNegra listaNegra = new ValidadorListaNegra(
+                cliente -> bloqueoDAO.estaEnListaNegra(cliente.getId(), LocalDateTime.now(reloj)));
         ValidadorInasistencias inasistencias = new ValidadorInasistencias(
                 ValidadorInasistencias.contandoEn(citaDAO::deCliente));
-        inasistencias.enlazar(new ValidadorTurno(disponibilidad))
+        listaNegra.enlazar(inasistencias)
+                .enlazar(new ValidadorTurno(disponibilidad))
                 .enlazar(new ValidadorAforo(disponibilidad));
-        return inasistencias;
+        return listaNegra;
     }
 
     public void iniciarReserva(Cliente cliente, Canal canal) {
