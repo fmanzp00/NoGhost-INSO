@@ -57,6 +57,8 @@
 
     <ButtonBar>
         <buttons>
+            <Button fx:id="botonModificarCita" text="Modificar cita" onAction="#modificarCita"
+                    disable="true" ButtonBar.buttonData="LEFT"/>
             <Button fx:id="botonCancelarCita" text="Cancelar cita" onAction="#cancelarCita"
                     disable="true" ButtonBar.buttonData="LEFT"/>
             <Button fx:id="botonCerrar" text="Cerrar" defaultButton="true" cancelButton="true"

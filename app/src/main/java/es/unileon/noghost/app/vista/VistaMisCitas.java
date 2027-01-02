@@ -61,6 +61,8 @@ public class VistaMisCitas {
     @FXML
     private Button botonNuevaReserva;
     @FXML
+    private Button botonModificar;
+    @FXML
     private Button botonDetalle;
     @FXML
     private Button botonRecargar;
@@ -86,6 +88,8 @@ public class VistaMisCitas {
         tablaCitas.setPlaceholder(new Label("Todavía no tienes citas registradas."));
         botonDetalle.disableProperty().bind(
                 tablaCitas.getSelectionModel().selectedItemProperty().isNull());
+        tablaCitas.getSelectionModel().selectedItemProperty().addListener((obs, anterior, nueva) ->
+                botonModificar.setDisable(nueva == null || !nueva.permiteModificar()));
         tablaCitas.setRowFactory(tabla -> {
             TableRow<Cita> fila = new TableRow<>();
             fila.setOnMouseClicked(e -> {
@@ -110,6 +114,36 @@ public class VistaMisCitas {
     @FXML
     private void cargarCitas() {
         cargarCitasConMensaje(null);
+    }
+
+    @FXML
+    private void abrirModificar() {
+        Cita seleccionada = tablaCitas.getSelectionModel().getSelectedItem();
+        if (seleccionada == null || seleccionada.getId() == null || !seleccionada.permiteModificar()) {
+            return;
+        }
+        URL recurso = VistaMisCitas.class.getResource("modificar-cita.fxml");
+        if (recurso == null) {
+            throw new IllegalStateException("No se encuentra la vista modificar-cita.fxml");
+        }
+        FXMLLoader cargador = new FXMLLoader(recurso);
+        Parent raiz;
+        try {
+            raiz = cargador.load();
+        } catch (IOException e) {
+            throw new UncheckedIOException("No se pudo cargar modificar-cita.fxml", e);
+        }
+        VistaModificarCita vista = cargador.getController();
+        vista.preparar(seleccionada, new ControladorReservas(), modificada ->
+                cargarCitasConMensaje("Cita " + modificada.getCodigo() + " modificada correctamente."));
+
+        Stage modal = new Stage();
+        modal.initModality(Modality.APPLICATION_MODAL);
+        modal.initOwner(tablaCitas.getScene().getWindow());
+        modal.setTitle("NoGhost · Modificar cita");
+        modal.setScene(new Scene(raiz));
+        modal.setResizable(false);
+        modal.show();
     }
 
     @FXML

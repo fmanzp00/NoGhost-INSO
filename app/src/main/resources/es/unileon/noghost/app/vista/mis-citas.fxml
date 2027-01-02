@@ -25,6 +25,8 @@
                    HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
             <Button fx:id="botonNuevaReserva" text="Nueva reserva" defaultButton="true"
                     onAction="#abrirNuevaReserva" minWidth="-Infinity"/>
+            <Button fx:id="botonModificar" text="Modificar" disable="true"
+                    onAction="#abrirModificar" minWidth="-Infinity"/>
             <Button fx:id="botonDetalle" text="Ver detalle" disable="true"
                     onAction="#abrirDetalle" minWidth="-Infinity"/>
             <Button fx:id="botonRecargar" text="Recargar" onAction="#cargarCitas"

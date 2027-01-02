@@ -56,16 +56,33 @@ public class GestorDisponibilidad {
 
     /** Comprueba que el profesional no tiene ya otra cita activa solapada con esa franja. */
     public boolean profesionalLibre(Empleado empleado, FranjaHoraria franja) {
+        return profesionalLibre(empleado, franja, null);
+    }
+
+    /**
+     * Comprueba que el profesional no tiene otra cita activa solapada, ignorando opcionalmente
+     * la cita que se está modificando (RF-35).
+     */
+    public boolean profesionalLibre(Empleado empleado, FranjaHoraria franja, Long idCitaExcluida) {
         validarEmpleadoYFranja(empleado, franja);
-        return profesionalLibreEntre(empleado.getId(), franja, fuente.citasActivasDelDia(franja.fecha()));
+        return profesionalLibreEntre(
+                empleado.getId(), franja, citasActivasSin(franja.fecha(), idCitaExcluida));
     }
 
     /** Comprueba que añadir una cita en esa franja no supera el aforo simultáneo del local. */
     public boolean hayAforo(FranjaHoraria franja) {
+        return hayAforo(franja, null);
+    }
+
+    /**
+     * Comprueba que no se supera el aforo simultáneo en esa franja, ignorando opcionalmente la
+     * cita que se está modificando (RF-35).
+     */
+    public boolean hayAforo(FranjaHoraria franja, Long idCitaExcluida) {
         if (franja == null) {
             throw new IllegalArgumentException("La franja horaria es obligatoria.");
         }
-        List<FranjaHoraria> ocupadas = fuente.citasActivasDelDia(franja.fecha()).stream()
+        List<FranjaHoraria> ocupadas = citasActivasSin(franja.fecha(), idCitaExcluida).stream()
                 .filter(Cita::ocupaHueco)
                 .map(Cita::getFranja)
                 .toList();
@@ -74,6 +91,15 @@ public class GestorDisponibilidad {
 
     /** Devuelve todas las franjas libres del profesional en esa fecha para la duración del servicio. */
     public List<FranjaHoraria> huecosLibres(Servicio servicio, LocalDate fecha, Empleado empleado) {
+        return huecosLibres(servicio, fecha, empleado, null);
+    }
+
+    /**
+     * Devuelve todas las franjas libres del profesional en esa fecha ignorando opcionalmente la
+     * cita que se está modificando (RF-35).
+     */
+    public List<FranjaHoraria> huecosLibres(
+            Servicio servicio, LocalDate fecha, Empleado empleado, Long idCitaExcluida) {
         if (servicio == null || fecha == null || empleado == null || empleado.getId() == null) {
             throw new IllegalArgumentException("El servicio, la fecha y el empleado con id son obligatorios.");
         }
@@ -93,7 +119,7 @@ public class GestorDisponibilidad {
         if (turnos.isEmpty()) {
             return List.of();
         }
-        List<Cita> citasDelDia = fuente.citasActivasDelDia(fecha);
+        List<Cita> citasDelDia = citasActivasSin(fecha, idCitaExcluida);
         List<FranjaHoraria> franjasOcupadas = citasDelDia.stream()
                 .filter(Cita::ocupaHueco)
                 .map(Cita::getFranja)
@@ -159,6 +185,16 @@ public class GestorDisponibilidad {
             }
         }
         return true;
+    }
+
+    private List<Cita> citasActivasSin(LocalDate fecha, Long idCitaExcluida) {
+        List<Cita> citas = fuente.citasActivasDelDia(fecha);
+        if (idCitaExcluida == null) {
+            return citas;
+        }
+        return citas.stream()
+                .filter(c -> !Objects.equals(c.getId(), idCitaExcluida))
+                .toList();
     }
 
     private static boolean profesionalLibreEntre(long idEmpleado, FranjaHoraria franja, List<Cita> citas) {

@@ -90,4 +90,30 @@ class EstadoCitaTest {
         assertThrows(ReglaNegocioException.class, cita::cancelar);
         assertThrows(ReglaNegocioException.class, cita::marcarNoAsistido);
     }
+
+    @Test
+    void modificarCitaSoloSePermiteEnEstadoPendienteYReiniciaRecordatorios() {
+        Cita cita = nuevaCitaPendiente();
+        cita.setAvisada24h(true);
+        cita.setAvisada1h(true);
+        assertTrue(cita.permiteModificar());
+
+        Empleado otroProfesional = new Empleado(4L, "Luis", "Estilista", "600000004", "luis@noghost.local",
+                true, null, EstadoCuenta.ACTIVA, LocalDate.of(2026, 12, 1));
+        FranjaHoraria nuevaFranja = new FranjaHoraria(
+                LocalDateTime.of(2026, 12, 31, 11, 0),
+                LocalDateTime.of(2026, 12, 31, 11, 30));
+
+        cita.modificar(otroProfesional, nuevaFranja);
+
+        assertSame(EstadoPendiente.getInstancia(), cita.getEstado());
+        assertSame(otroProfesional, cita.getProfesional());
+        assertEquals(nuevaFranja, cita.getFranja());
+        assertFalse(cita.isAvisada24h());
+        assertFalse(cita.isAvisada1h());
+
+        cita.cancelar();
+        assertFalse(cita.permiteModificar());
+        assertThrows(ReglaNegocioException.class, () -> cita.modificar(otroProfesional, nuevaFranja));
+    }
 }

@@ -4,8 +4,12 @@ import es.unileon.noghost.antighosting.Penalizacion;
 import es.unileon.noghost.comunes.PersistenciaException;
 import es.unileon.noghost.comunes.ReglaNegocioException;
 import es.unileon.noghost.control.ControladorCitasImpl;
+import es.unileon.noghost.control.ControladorReservas;
 import es.unileon.noghost.control.DetalleCita;
 import es.unileon.noghost.reservas.Cita;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URL;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Objects;
@@ -15,11 +19,16 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 
 /**
  * Controlador de {@code detalle-cita.fxml}: muestra la ficha completa de una cita, la penalización
@@ -55,6 +64,8 @@ public class VistaDetalleCita {
     @FXML
     private Label etiquetaError;
     @FXML
+    private Button botonModificarCita;
+    @FXML
     private Button botonCancelarCita;
     @FXML
     private Button botonCerrar;
@@ -68,6 +79,37 @@ public class VistaDetalleCita {
         this.controlador = Objects.requireNonNull(controlador, "controlador");
         this.alActualizar = Objects.requireNonNull(alActualizar, "alActualizar");
         cargarDetalle(idCita);
+    }
+
+    @FXML
+    private void modificarCita() {
+        if (detalleActual == null || !detalleActual.cita().permiteModificar()) {
+            return;
+        }
+        URL recurso = VistaDetalleCita.class.getResource("modificar-cita.fxml");
+        if (recurso == null) {
+            throw new IllegalStateException("No se encuentra la vista modificar-cita.fxml");
+        }
+        FXMLLoader cargador = new FXMLLoader(recurso);
+        Parent raiz;
+        try {
+            raiz = cargador.load();
+        } catch (IOException e) {
+            throw new UncheckedIOException("No se pudo cargar modificar-cita.fxml", e);
+        }
+        VistaModificarCita vista = cargador.getController();
+        vista.preparar(detalleActual.cita(), new ControladorReservas(), modificada -> {
+            cerrar();
+            alActualizar.accept("Cita " + modificada.getCodigo() + " modificada correctamente.");
+        });
+
+        Stage modal = new Stage();
+        modal.initModality(Modality.APPLICATION_MODAL);
+        modal.initOwner(botonCerrar.getScene().getWindow());
+        modal.setTitle("NoGhost · Modificar cita");
+        modal.setScene(new Scene(raiz));
+        modal.setResizable(false);
+        modal.show();
     }
 
     @FXML
@@ -112,6 +154,7 @@ public class VistaDetalleCita {
 
     private void cargarDetalle(long idCita) {
         mostrarError(null);
+        botonModificarCita.setDisable(true);
         botonCancelarCita.setDisable(true);
         etiquetaEstado.setText("Cargando…");
 
@@ -148,6 +191,7 @@ public class VistaDetalleCita {
                 .orElse("Sin penalización"));
 
         boolean cancelable = cita.permiteCancelar();
+        botonModificarCita.setDisable(!cita.permiteModificar());
         botonCancelarCita.setDisable(!cancelable);
         if (cancelable) {
             String textoPolitica = detalle.costeSiCancela().esPositivo()
@@ -191,6 +235,7 @@ public class VistaDetalleCita {
     }
 
     private void ocupado(boolean ocupado) {
+        botonModificarCita.setDisable(ocupado || detalleActual == null || !detalleActual.cita().permiteModificar());
         botonCancelarCita.setDisable(ocupado || detalleActual == null || !detalleActual.cita().permiteCancelar());
         botonCancelarCita.setText(ocupado ? "Cancelando…" : "Cancelar cita");
         botonCerrar.setDisable(ocupado);

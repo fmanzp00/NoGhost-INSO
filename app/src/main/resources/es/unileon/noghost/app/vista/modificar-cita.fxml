@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ButtonBar?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Formulario modal para modificar profesional, fecha y hora de una cita pendiente (RF-35, CU-35). -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="es.unileon.noghost.app.vista.VistaModificarCita"
+      spacing="12" prefWidth="580">
+    <padding>
+        <Insets top="20" right="24" bottom="20" left="24"/>
+    </padding>
+
+    <Label text="Modificar cita" style="-fx-font-size: 20px; -fx-font-weight: bold;"/>
+    <Label text="Puedes cambiar el profesional, la fecha o la hora con al menos 24 horas de antelación, manteniendo el servicio y el precio."
+           wrapText="true" style="-fx-text-fill: #555555;"/>
+
+    <GridPane hgap="12" vgap="8">
+        <columnConstraints>
+            <ColumnConstraints minWidth="130"/>
+            <ColumnConstraints hgrow="ALWAYS"/>
+        </columnConstraints>
+
+        <Label text="Código" style="-fx-font-weight: bold;" GridPane.rowIndex="0"/>
+        <Label fx:id="etiquetaCodigo" wrapText="true" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+        <Label text="Servicio y precio" style="-fx-font-weight: bold;" GridPane.rowIndex="1"/>
+        <Label fx:id="etiquetaServicio" wrapText="true" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+        <Label text="Cita actual" style="-fx-font-weight: bold;" GridPane.rowIndex="2"/>
+        <Label fx:id="etiquetaCitaActual" wrapText="true" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+        <Label text="Profesional" labelFor="$selectorProfesional" GridPane.rowIndex="3"/>
+        <ComboBox fx:id="selectorProfesional" maxWidth="Infinity" promptText="Selecciona un profesional"
+                  onAction="#actualizarDisponibilidad" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+        <Label text="Nueva fecha" labelFor="$selectorFecha" GridPane.rowIndex="4"/>
+        <DatePicker fx:id="selectorFecha" editable="false" maxWidth="Infinity"
+                    onAction="#actualizarDisponibilidad" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+    </GridPane>
+
+    <Label text="Horas disponibles" style="-fx-font-weight: bold;"/>
+    <ScrollPane fitToWidth="true" prefHeight="120">
+        <FlowPane fx:id="panelHuecos" hgap="8" vgap="8">
+            <padding>
+                <Insets top="8" right="8" bottom="8" left="8"/>
+            </padding>
+        </FlowPane>
+    </ScrollPane>
+
+    <VBox spacing="4" style="-fx-background-color: #f8f9fa; -fx-border-color: #dadce0; -fx-border-radius: 4; -fx-background-radius: 4;">
+        <padding>
+            <Insets top="10" right="12" bottom="10" left="12"/>
+        </padding>
+        <Label fx:id="etiquetaResumen" text="Selecciona un nuevo tramo horario para guardar el cambio."
+               wrapText="true" style="-fx-font-weight: bold;"/>
+    </VBox>
+
+    <Label fx:id="etiquetaError" wrapText="true" maxWidth="Infinity" visible="false" managed="false"
+           style="-fx-text-fill: #b3261e;"/>
+
+    <ButtonBar>
+        <buttons>
+            <Button fx:id="botonCancelar" text="Cancelar" cancelButton="true" onAction="#cancelar"
+                    ButtonBar.buttonData="CANCEL_CLOSE"/>
+            <Button fx:id="botonGuardar" text="Guardar cambios" defaultButton="true"
+                    disable="true" onAction="#guardarCambios" ButtonBar.buttonData="OK_DONE"/>
+        </buttons>
+    </ButtonBar>
+</VBox>
